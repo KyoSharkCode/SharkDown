@@ -176,24 +176,3 @@ pub fn gear_button(ui: &mut Ui, selected: bool) -> Response {
     }
     response.on_hover_cursor(CursorIcon::PointingHand)
 }
-
-/// The button to support the project: a heart and a text.
-pub fn support_button(ui: &mut Ui, text: &str) -> Response {
-    let color = theme::AVISO;
-    let galley = ui.painter().layout_no_wrap(text.to_string(), theme::bold(theme::TAM_TEXTO), color);
-    let (rect, response) = ui.allocate_exact_size(vec2(galley.size().x + 46.0, 30.0), Sense::click());
-    if ui.is_rect_visible(rect) {
-        let fill = if response.hovered() { theme::BORDE } else { theme::PANEL_ELEVADO };
-        ui.painter().rect(rect, theme::RADIO, fill, Stroke::new(1.0, color.gamma_multiply(0.7)), StrokeKind::Inside);
-        // A heart: two circles and a triangle under them.
-        let heart = pos2(rect.left() + 19.0, rect.center().y - 0.5);
-        for side in [-1.0, 1.0] {
-            ui.painter().circle_filled(heart + vec2(side * 2.9, -1.8), 3.2, color);
-        }
-        let triangle = vec![heart + vec2(-5.7, -0.3), heart + vec2(5.7, -0.3), heart + vec2(0.0, 6.2)];
-        ui.painter().add(egui::Shape::convex_polygon(triangle, color, Stroke::NONE));
-        let origin = pos2(rect.left() + 32.0, rect.center().y - galley.size().y / 2.0);
-        ui.painter().galley(origin, galley, color);
-    }
-    response.on_hover_cursor(CursorIcon::PointingHand)
-}

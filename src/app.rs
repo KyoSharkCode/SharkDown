@@ -20,7 +20,6 @@ use crate::theme;
 use crate::thumbnails::Thumbnails;
 use crate::widgets::{self, ButtonKind};
 
-const KOFI: &str = "https://ko-fi.com/kyosumi";
 const REPOSITORY: &str = "https://github.com/KyoSharkCode/SharkDown";
 const PRIVACY: &str = "https://github.com/KyoSharkCode/SharkDown/blob/main/PRIVACIDAD.md";
 const LICENSE: &str = "https://github.com/KyoSharkCode/SharkDown/blob/main/LICENSE";
@@ -301,18 +300,7 @@ impl SharkDownApp {
     }
 
     fn footer(&mut self, ui: &mut Ui) {
-        ui.horizontal(|ui| {
-            ui.label(small("© 2026 KyoSumiVT", theme::TEXTO_SECUNDARIO));
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let hint = tr(
-                    "SharkDown es gratis. Si te sirve, puedes apoyar su desarrollo.",
-                    "SharkDown is free. If it helps you, you can support its development.",
-                );
-                if widgets::support_button(ui, tr("Apoyar en Ko-fi", "Support on Ko-fi")).on_hover_text(hint).clicked() {
-                    Self::open_url(ui, KOFI);
-                }
-            });
-        });
+        ui.label(small("© 2026 KyoSumiVT", theme::TEXTO_SECUNDARIO));
     }
 
     // ---- Main page ----

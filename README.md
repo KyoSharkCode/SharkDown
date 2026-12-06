@@ -75,11 +75,6 @@ Cada app se puede descargar por separado o todas juntas en la suite
 revisarlo y, si algo falla, contármelo en un *issue*. Si quieres saludarme, me encuentras
 en directo como KyoSumiVT. ¡Bienvenid@ a la manada! 💙
 
-## Apoyar el proyecto
-
-SharkDown y el resto de apps Shark son gratis. Si te sirven, puedes apoyar su desarrollo
-en [Ko-fi](https://ko-fi.com/kyosumi).
-
 ## Privacidad
 
 No recoge datos: no hay cuentas, publicidad ni telemetría. Solo se conecta a los sitios de

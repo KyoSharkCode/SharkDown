@@ -50,6 +50,7 @@ cambios grandes.
 - En textos públicos no se nombran otros programas de descarga ni se da a entender
   relación con ningún sitio web.
 - No se copia código ni recursos de productos de pago.
+- Sin Ko-fi ni peticiones de apoyo en la app, el README ni la web: eso solo vive en SharkTools.
 - Respetar las fases del plan; no adelantar funciones de fases posteriores.
 - Los tests no usan internet.
 
