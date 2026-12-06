@@ -3,9 +3,9 @@
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use eframe::egui;
+use sharkdown::net::Http;
 
 /// Larger files are not thumbnails: they are not downloaded.
 const LIMIT: u64 = 4 * 1024 * 1024;
@@ -20,7 +20,7 @@ enum Entry {
 type Inbox = Arc<Mutex<Vec<(String, Option<Vec<u8>>)>>>;
 
 pub struct Thumbnails {
-    agent: ureq::Agent,
+    http: Http,
     entries: HashMap<String, Entry>,
     inbox: Inbox,
     wake: egui::Context,
@@ -30,18 +30,7 @@ pub struct Thumbnails {
 
 impl Thumbnails {
     pub fn new(wake: egui::Context) -> Thumbnails {
-        let tls = ureq::tls::TlsConfig::builder()
-            .provider(ureq::tls::TlsProvider::NativeTls)
-            .root_certs(ureq::tls::RootCerts::PlatformVerifier)
-            .build();
-        let agent = ureq::Agent::config_builder()
-            .tls_config(tls)
-            .user_agent(concat!("SharkDown/", env!("CARGO_PKG_VERSION")))
-            .timeout_connect(Some(Duration::from_secs(15)))
-            .timeout_global(Some(Duration::from_secs(30)))
-            .build()
-            .new_agent();
-        Thumbnails { agent, entries: HashMap::new(), inbox: Arc::default(), wake, count: 0 }
+        Thumbnails { http: Http::new(), entries: HashMap::new(), inbox: Arc::default(), wake, count: 0 }
     }
 
     /// The image at `url` to show in the window; the first time it is asked for, it
@@ -57,9 +46,9 @@ impl Thumbnails {
             Some(_) => None,
             None => {
                 self.entries.insert(url.to_string(), Entry::Loading);
-                let (agent, inbox, wake, url) = (self.agent.clone(), self.inbox.clone(), self.wake.clone(), url.to_string());
+                let (http, inbox, wake, url) = (self.http.clone(), self.inbox.clone(), self.wake.clone(), url.to_string());
                 std::thread::spawn(move || {
-                    let bytes = fetch(&agent, &url);
+                    let bytes = http.get_bytes(&url, LIMIT).ok();
                     if let Ok(mut inbox) = inbox.lock() {
                         inbox.push((url, bytes));
                     }
@@ -88,14 +77,6 @@ impl Thumbnails {
             self.entries.insert(url, entry);
         }
     }
-}
-
-fn fetch(agent: &ureq::Agent, url: &str) -> Option<Vec<u8>> {
-    let mut response = agent.get(url).call().ok()?;
-    if response.status().as_u16() != 200 {
-        return None;
-    }
-    response.body_mut().with_config().limit(LIMIT).read_to_vec().ok()
 }
 
 /// What kind of image the bytes are, among the ones SharkDown can show.

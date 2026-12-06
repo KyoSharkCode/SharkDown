@@ -13,16 +13,19 @@ use sharkdown::info::Info;
 use sharkdown::job::{Job, Phase, Status};
 use sharkdown::request::{self, AudioFormat, Container, Mode, Quality, Request, HEIGHTS};
 use sharkdown::settings::{self, LanguageChoice, Settings, MAX_SIMULTANEOUS};
-use sharkdown::tools::{Missing, Tools};
+use sharkdown::net::Http;
+use sharkdown::tools::{self, Missing, Tools};
+use sharkdown::update::{self, Release, Server, YtdlpUpdate};
 
 use crate::shell::{self, Signals};
 use crate::theme;
 use crate::thumbnails::Thumbnails;
 use crate::widgets::{self, ButtonKind};
 
+const WEB: &str = "https://kyosharkcode.github.io/SharkDown/";
 const REPOSITORY: &str = "https://github.com/KyoSharkCode/SharkDown";
 const PRIVACY: &str = "https://github.com/KyoSharkCode/SharkDown/blob/main/PRIVACIDAD.md";
-const LICENSE: &str = "https://github.com/KyoSharkCode/SharkDown/blob/main/LICENSE";
+const LICENSES: &str = "https://github.com/KyoSharkCode/SharkDown/blob/main/licenses/LEEME.md";
 const ISSUES: &str = "https://github.com/KyoSharkCode/SharkDown/issues";
 
 /// The information of a link is looked up once the user stops typing for this long.
@@ -47,14 +50,28 @@ enum Lookup {
 
 type InfoInbox = Arc<Mutex<Option<(u64, Result<Info, String>)>>>;
 
+/// yt-dlp: its version and its last update check.
+#[derive(Default)]
+struct Engine {
+    /// `None` while it is being asked; `Some(None)` when it did not answer.
+    version: Option<Option<String>>,
+    checking: bool,
+    /// What the last check found.
+    outcome: Option<Result<YtdlpUpdate, String>>,
+    /// A new yt-dlp is in place: the downloads should use it.
+    changed: bool,
+}
+
 pub struct SharkDownApp {
     settings: Settings,
     /// Why the settings could not be saved, if they could not.
     settings_error: Option<String>,
     tools: Tools,
     downloads: Downloads,
-    /// The version of yt-dlp, once it has been asked (`None` inside: it did not answer).
-    ytdlp_version: Arc<Mutex<Option<Option<String>>>>,
+    engine: Arc<Mutex<Engine>>,
+    /// A newer SharkDown, once it is known, and whether the user put the notice away.
+    news: Arc<Mutex<Option<Release>>>,
+    news_dismissed: bool,
     signals: Arc<Signals>,
     _instance: shell::Instance,
     thumbnails: Thumbnails,
@@ -87,18 +104,25 @@ impl SharkDownApp {
 
         let settings = Settings::load();
         i18n::set_language(settings.language.language());
+        // A yt-dlp downloaded while the previous one was in use takes its place now.
+        if let Some(updated) = tools::updated_ytdlp() {
+            update::apply_pending(&updated);
+        }
         let tools = Tools::locate();
         let wake = ctx.clone();
         let downloads = Downloads::new(tools.clone(), settings.simultaneous, move || wake.request_repaint());
 
-        let ytdlp_version = Arc::new(Mutex::new(None));
-        let (version, ytdlp, wake) = (ytdlp_version.clone(), tools.ytdlp.clone(), ctx.clone());
+        let engine = Arc::new(Mutex::new(Engine::default()));
+        check_engine(engine.clone(), tools.clone(), ctx.clone());
+        let news = Arc::new(Mutex::new(None));
+        let (found, wake) = (news.clone(), ctx.clone());
         std::thread::spawn(move || {
-            let found = downloads::ytdlp_version(&ytdlp);
-            if let Ok(mut version) = version.lock() {
-                *version = Some(found);
+            if let Ok(Some(release)) = update::sharkdown_update(&Http::new(), &Server::from_env()) {
+                if let Ok(mut news) = found.lock() {
+                    *news = Some(release);
+                }
+                wake.request_repaint();
             }
-            wake.request_repaint();
         });
 
         let signals = Arc::new(Signals::default());
@@ -109,7 +133,9 @@ impl SharkDownApp {
             settings_error: None,
             tools,
             downloads,
-            ytdlp_version,
+            engine,
+            news,
+            news_dismissed: false,
             signals,
             _instance: instance,
             thumbnails: Thumbnails::new(ctx),
@@ -308,12 +334,49 @@ impl SharkDownApp {
     fn main_page(&mut self, ui: &mut Ui, jobs: &[Job]) {
         egui::ScrollArea::vertical().id_salt("principal").auto_shrink([false, false]).show(ui, |ui| {
             ui.set_width(ui.available_width() - 8.0);
+            self.news_banner(ui);
             self.missing_tools(ui);
             card(ui, |ui| self.form(ui));
             ui.add_space(18.0);
             self.queue(ui, jobs);
             ui.add_space(8.0);
         });
+    }
+
+    /// A newer SharkDown is out: where to get it, without insisting.
+    fn news_banner(&mut self, ui: &mut Ui) {
+        if self.news_dismissed {
+            return;
+        }
+        let Some(release) = self.news.lock().ok().and_then(|news| news.clone()) else { return };
+        egui::Frame::new()
+            .fill(theme::PANEL)
+            .stroke(egui::Stroke::new(1.0, theme::ACENTO))
+            .corner_radius(theme::RADIO)
+            .inner_margin(14.0)
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.horizontal(|ui| {
+                    ui.vertical(|ui| {
+                        let title = trf("SharkDown {} ya está disponible", "SharkDown {} is out", &[&release.version]);
+                        ui.label(RichText::new(title).font(theme::bold(14.0)).color(theme::TEXTO));
+                        let hint = tr("Descárgala desde su página; tus ajustes se mantienen.", "Get it from its page; your settings stay.");
+                        ui.label(small(hint, theme::TEXTO_SECUNDARIO));
+                    });
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if widgets::text_button(ui, tr("Ahora no", "Not now"), theme::TEXTO_SECUNDARIO).clicked() {
+                            self.news_dismissed = true;
+                        }
+                        if !release.page.is_empty() && widgets::button(ui, tr("Novedades", "What's new"), ButtonKind::Plain, true).clicked() {
+                            Self::open_url(ui, &release.page);
+                        }
+                        if widgets::button(ui, tr("Descargar", "Download"), ButtonKind::Primary, true).clicked() {
+                            Self::open_url(ui, WEB);
+                        }
+                    });
+                });
+            });
+        ui.add_space(12.0);
     }
 
     fn missing_tools(&self, ui: &mut Ui) {
@@ -779,13 +842,7 @@ impl SharkDownApp {
 
             card(ui, |ui| {
                 section(ui, tr("Motor de descargas", "Download engine"));
-                let version = self.ytdlp_version.lock().ok().and_then(|version| version.clone());
-                let (text, color) = match version {
-                    None => (tr("yt-dlp: comprobando…", "yt-dlp: checking…").to_string(), theme::TEXTO_SECUNDARIO),
-                    Some(Some(version)) => (format!("yt-dlp {version}"), theme::TEXTO),
-                    Some(None) => (tr("yt-dlp: no responde", "yt-dlp: not answering").to_string(), theme::ERROR),
-                };
-                ui.label(RichText::new(text).color(color));
+                self.engine_status(ui);
                 let missing = self.tools.missing();
                 let parts = [(Missing::Deno, "Deno"), (Missing::Ffmpeg, "FFmpeg")];
                 for (part, name) in parts {
@@ -811,7 +868,7 @@ impl SharkDownApp {
                     let links = [
                         (tr("Política de privacidad", "Privacy policy"), PRIVACY),
                         (tr("Código fuente", "Source code"), REPOSITORY),
-                        (tr("Licencia (GPL 3.0)", "License (GPL 3.0)"), LICENSE),
+                        (tr("Licencias", "Licenses"), LICENSES),
                         (tr("Informar de un problema", "Report a problem"), ISSUES),
                     ];
                     for (text, url) in links {
@@ -827,6 +884,43 @@ impl SharkDownApp {
             }
             ui.add_space(8.0);
         });
+    }
+
+    fn engine_status(&mut self, ui: &mut Ui) {
+        let (version, checking, outcome) = match self.engine.lock() {
+            Ok(engine) => (engine.version.clone(), engine.checking, engine.outcome.clone()),
+            Err(_) => return,
+        };
+        let (text, color) = match version {
+            None => (tr("yt-dlp: comprobando…", "yt-dlp: checking…").to_string(), theme::TEXTO_SECUNDARIO),
+            Some(Some(version)) => (format!("yt-dlp {version}"), theme::TEXTO),
+            Some(None) => (tr("yt-dlp: no responde", "yt-dlp: not answering").to_string(), theme::ERROR),
+        };
+        ui.label(RichText::new(text).color(color));
+        let (text, color) = match (checking, outcome) {
+            (true, _) => (tr("Buscando una versión nueva de yt-dlp…", "Looking for a new version of yt-dlp…").to_string(), theme::TEXTO_SECUNDARIO),
+            (false, Some(Ok(YtdlpUpdate::UpToDate(_)))) => (tr("Está al día.", "It is up to date.").to_string(), theme::OK),
+            (false, Some(Ok(YtdlpUpdate::Updated(version)))) => (trf("Actualizado a la versión {}.", "Updated to version {}.", &[&version]), theme::OK),
+            (false, Some(Ok(YtdlpUpdate::Pending(version)))) => (
+                trf("La versión {} se usará la próxima vez que abras SharkDown.", "Version {} will be used the next time you open SharkDown.", &[&version]),
+                theme::AVISO,
+            ),
+            (false, Some(Err(error))) => (trf("No se pudo buscar una versión nueva: {}", "Could not look for a new version: {}", &[&error]), theme::AVISO),
+            (false, None) => (String::new(), theme::TEXTO_SECUNDARIO),
+        };
+        if !text.is_empty() {
+            ui.add(egui::Label::new(small(text, color)).wrap());
+        }
+        let hint = tr(
+            "Los sitios cambian a menudo, así que SharkDown pone yt-dlp al día solo cada vez que lo abres.",
+            "Sites change often, so SharkDown updates yt-dlp by itself every time you open it.",
+        );
+        ui.add(egui::Label::new(small(hint, theme::TEXTO_SECUNDARIO)).wrap());
+        ui.add_space(4.0);
+        if widgets::button(ui, tr("Buscar ahora", "Check now"), ButtonKind::Plain, !checking).clicked() {
+            check_engine(self.engine.clone(), self.tools.clone(), ui.ctx().clone());
+        }
+        ui.add_space(6.0);
     }
 
     // ---- Closing ----
@@ -882,6 +976,12 @@ impl eframe::App for SharkDownApp {
             ctx.send_viewport_cmd(ViewportCommand::CancelClose);
             self.confirm_close = true;
         }
+        // A new yt-dlp is in place: the next downloads use it.
+        let engine_changed = self.engine.lock().map(|mut engine| std::mem::take(&mut engine.changed)).unwrap_or(false);
+        if engine_changed {
+            self.tools = Tools::locate();
+            self.downloads.set_tools(self.tools.clone());
+        }
         self.thumbnails.receive();
         self.update_lookup(ctx);
         self.paste_anywhere(ctx);
@@ -918,6 +1018,34 @@ impl eframe::App for SharkDownApp {
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
         theme::FONDO.to_normalized_gamma_f32()
     }
+}
+
+/// Asks yt-dlp its version and brings a newer one if there is one, in the background.
+fn check_engine(engine: Arc<Mutex<Engine>>, tools: Tools, wake: egui::Context) {
+    match engine.lock() {
+        Ok(mut engine) if !engine.checking => engine.checking = true,
+        _ => return,
+    }
+    std::thread::spawn(move || {
+        let version = downloads::ytdlp_version(&tools.ytdlp);
+        if let Ok(mut engine) = engine.lock() {
+            engine.version = Some(version.clone());
+        }
+        wake.request_repaint();
+        let outcome = match tools::updated_ytdlp() {
+            Some(destination) => update::update_ytdlp(&Http::new(), &Server::from_env(), version.as_deref(), &destination),
+            None => Err(tr("no hay carpeta de datos", "there is no data folder").into()),
+        };
+        if let Ok(mut engine) = engine.lock() {
+            if let Ok(YtdlpUpdate::Updated(new)) = &outcome {
+                engine.version = Some(Some(new.clone()));
+                engine.changed = true;
+            }
+            engine.outcome = Some(outcome);
+            engine.checking = false;
+        }
+        wake.request_repaint();
+    });
 }
 
 // ---- Small pieces ----

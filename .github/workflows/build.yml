@@ -5,10 +5,21 @@ on:
     branches: [main, "claude/**"]
   pull_request:
   workflow_dispatch:
+  # Al publicar una versión en GitHub Releases (con su etiqueta vX.Y.Z), se compila esa
+  # versión y se le añaden el instalador, el .zip y el código fuente de FFmpeg.
+  release:
+    types: [published]
+
+env:
+  # Código fuente que se publica con cada versión (la GPL lo exige por la compilación de
+  # FFmpeg de tools/herramientas.ps1, que incluye x264). Cambiarlos a la vez que esa compilación.
+  FFMPEG_SOURCE_VERSION: "9.0.2"
+  FFMPEG_SOURCE_SHA256: "8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e"
+  X264_COMMIT: "0480cb05fa188d37ae87e8f4fd8f1aea3711f7ee"
 
 jobs:
-  # El núcleo (argumentos, progreso, cola) se prueba sin ventana y sin internet, con un
-  # yt-dlp simulado.
+  # El núcleo (argumentos, progreso, cola, actualizaciones) se prueba sin ventana y sin
+  # internet, con un yt-dlp simulado y un servidor local que responde como GitHub.
   linux:
     name: Linux (pruebas)
     runs-on: ubuntu-24.04
@@ -23,18 +34,161 @@ jobs:
       - name: Tests
         run: cargo test
 
-  # En Windows se prueba además lo propio del sistema: procesos sin consola y la
-  # cancelación con objetos de trabajo.
+  # En Windows se prueba además lo propio del sistema (procesos sin consola, cancelar con
+  # objetos de trabajo) y se arma lo que se reparte: la carpeta, el instalador y el .zip.
   windows:
-    name: Windows (pruebas)
+    name: Windows
     runs-on: windows-latest
+    permissions:
+      contents: write # añadir los archivos a la versión publicada
+    env:
+      # Firma con SignPath (docs/FIRMA.md): solo se firma si están configuradas estas
+      # variables del repositorio y el secreto SIGNPATH_API_TOKEN.
+      SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+      SIGNPATH_PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+      SIGNPATH_POLICY_SLUG: ${{ vars.SIGNPATH_POLICY_SLUG }}
+      PUBLICAR: ${{ github.event_name == 'release' }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
+
       - name: Clippy
         run: cargo clippy --all-targets -- -D warnings
+
       - name: Tests
         run: cargo test --release
+
+      - name: Compilar
+        run: cargo build --release
+
+      # Versión del proyecto (Cargo.toml). Al publicar, debe coincidir con la etiqueta.
+      - name: Versión
+        id: version
+        shell: pwsh
+        run: |
+          $linea = Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"(\d+\.\d+\.\d+)"' | Select-Object -First 1
+          $version = $linea.Matches[0].Groups[1].Value
+          if ($env:PUBLICAR -eq 'true' -and "${{ github.ref_name }}" -ne "v$version") {
+            throw "La etiqueta ${{ github.ref_name }} no coincide con la versión del proyecto ($version)"
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      # La carpeta que se reparte: el ejecutable, sus herramientas y sus textos legales.
+      - name: Empaquetar
+        shell: pwsh
+        run: |
+          $carpeta = 'dist\SharkDown'
+          New-Item -ItemType Directory -Force "$carpeta\licenses" | Out-Null
+          Copy-Item target\release\SharkDown.exe, LICENSE, MARCA.md, PRIVACIDAD.md $carpeta
+          Copy-Item licenses\* "$carpeta\licenses"
+          cargo about generate --fail tools\licencias\crates.hbs -o "$carpeta\licenses\crates-rust.html"
+          if ($LASTEXITCODE -ne 0) { throw "No se pudieron reunir las licencias de las bibliotecas de Rust" }
+          ./tools/herramientas.ps1 -Destino $carpeta
+
+      - name: Subir carpeta
+        id: ejecutable
+        uses: actions/upload-artifact@v4
+        with:
+          name: SharkDown-windows-x64
+          path: dist/SharkDown
+          if-no-files-found: error
+
+      # Solo al publicar y con SignPath configurado: firma SharkDown.exe y sustituye la
+      # carpeta por la firmada (el instalador y el .zip llevan la firmada).
+      - name: Firmar el ejecutable
+        id: firma-ejecutable
+        if: env.PUBLICAR == 'true' && env.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ env.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ env.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ env.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: ejecutable
+          github-artifact-id: ${{ steps.ejecutable.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist/SharkDown-firmado
+
+      - name: Usar el ejecutable firmado
+        if: steps.firma-ejecutable.outcome == 'success'
+        shell: pwsh
+        run: |
+          Remove-Item -Recurse -Force dist\SharkDown
+          Move-Item dist\SharkDown-firmado dist\SharkDown
+
+      - name: Instalador
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          & $iscc /Qp "/DAppVersion=${{ steps.version.outputs.version }}" `
+            "/DSourceDir=${{ github.workspace }}\dist\SharkDown" `
+            "/DOutputDir=${{ github.workspace }}\dist" installer\SharkDown.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup falló ($LASTEXITCODE)" }
+          Compress-Archive -Path dist\SharkDown -DestinationPath "dist\SharkDown-${{ steps.version.outputs.version }}-Windows.zip"
+
+      - name: Subir instalador
+        id: instalador
+        uses: actions/upload-artifact@v4
+        with:
+          name: SharkDown-instalador
+          path: dist/SharkDown-*-Setup.exe
+          if-no-files-found: error
+
+      - name: Firmar el instalador
+        id: firma-instalador
+        if: env.PUBLICAR == 'true' && env.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ env.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ env.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ env.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: instalador
+          github-artifact-id: ${{ steps.instalador.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist/instalador-firmado
+
+      - name: Usar el instalador firmado
+        if: steps.firma-instalador.outcome == 'success'
+        shell: pwsh
+        run: Move-Item -Force dist\instalador-firmado\SharkDown-*-Setup.exe dist\
+
+      # Solo al publicar: el código fuente de FFmpeg y de x264 que exige la GPL
+      # (licenses/LEEME.md). FFmpeg, comprobado con su SHA-256; x264, por su commit.
+      - name: Código fuente de FFmpeg
+        if: env.PUBLICAR == 'true'
+        shell: pwsh
+        run: |
+          $ffmpeg = "dist\ffmpeg-$env:FFMPEG_SOURCE_VERSION.tar.xz"
+          Invoke-WebRequest "https://ffmpeg.org/releases/ffmpeg-$env:FFMPEG_SOURCE_VERSION.tar.xz" -OutFile $ffmpeg
+          $hash = (Get-FileHash $ffmpeg -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:FFMPEG_SOURCE_SHA256) { throw "El SHA-256 de $ffmpeg no coincide ($hash)" }
+          $corto = $env:X264_COMMIT.Substring(0, 8)
+          git init -q x264
+          git -C x264 fetch -q --depth 1 https://code.videolan.org/videolan/x264.git $env:X264_COMMIT
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo descargar x264" }
+          git -C x264 archive --format=tar.gz --prefix="x264-$corto/" -o "..\dist\x264-$corto.tar.gz" FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo empaquetar x264" }
+
+      # Solo al publicar: los archivos se añaden a la versión que se acaba de publicar. Su
+      # título y sus novedades son los que se escribieron al publicarla.
+      - name: Añadir los archivos a la versión
+        if: env.PUBLICAR == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "${{ steps.version.outputs.version }}"
+          gh release upload "${{ github.ref_name }}" --clobber `
+            "dist\SharkDown-$v-Setup.exe" "dist\SharkDown-$v-Windows.zip" `
+            (Get-Item dist\ffmpeg-*.tar.xz).FullName (Get-Item dist\x264-*.tar.gz).FullName
+          if ($LASTEXITCODE -ne 0) { throw "No se pudieron añadir los archivos a la versión" }
