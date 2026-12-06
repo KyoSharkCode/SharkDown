@@ -1,0 +1,52 @@
+# SharkDown
+
+App de escritorio para Windows, gratuita y libre (GPL 3.0), que descarga video y audio
+desde un enlace; la desarrolla KyoSumiVT y es parte de la familia Shark (SharkCut,
+SharkTools…). El plan y las decisiones están en docs/PLAN.md: léelo antes de proponer
+cambios grandes.
+
+## Stack
+- Rust (edición 2021). Interfaz con egui/eframe, como SharkTools (fase 2).
+- Motor: yt-dlp como programa externo, con Deno (YouTube lo exige) y ffmpeg/ffprobe.
+  Los tres van en `herramientas\` junto a `SharkDown.exe`; yt-dlp se actualiza en
+  `%APPDATA%\KyoSumiVT\SharkDown\herramientas` y esa copia tiene preferencia.
+- Pruebas: `cargo test`, con un yt-dlp simulado (`examples/mock_ytdlp.rs`; `cargo test`
+  compila los ejemplos y `tests/downloads.rs` lo busca en `target/<perfil>/examples`).
+
+## Arquitectura (src/)
+- El núcleo no dibuja y se prueba sin ventana:
+  - `request.rs`: lo que pide el usuario (`Request`, `Mode`, `Quality`…) y los argumentos
+    de yt-dlp (`common_args`, `info_args`, `download_args`).
+  - `clip.rs`: tiempos «desde/hasta» y `--download-sections`.
+  - `progress.rs`: lee la salida de yt-dlp (plantillas `SDP|`, `SDPP|`, `SDFILE|` y sus
+    mensajes de listas, formatos y pausas «Sleeping N seconds»).
+  - `job.rs`: una descarga, su estado, el porcentaje y el aviso de pausa larga (> 30 s).
+  - `downloads.rs`: la cola (hasta N a la vez), hilos que siguen cada proceso, cancelar,
+    reintentar, quitar; `fetch_info` y `ytdlp_version`.
+  - `process.rs`: lanzar programas sin consola y terminarlos con todo lo que lanzaron
+    (objetos de trabajo en Windows).
+  - `errors.rs`: errores de yt-dlp → mensajes comprensibles en los dos idiomas.
+  - `info.rs`: el JSON de `--dump-single-json`.
+  - `settings.rs` (`ajustes.txt`, clave=valor), `paths.rs`, `tools.rs`, `i18n.rs`.
+
+## Reglas
+- Sin cuentas ni cookies: nunca `--cookies`, `--cookies-from-browser`, `--username` ni
+  nada que lea sesiones del navegador. Es una decisión del proyecto (docs/PLAN.md).
+- Todo lo que llega a yt-dlp sale de listas cerradas o se valida, y el enlace va el último,
+  tras `--`.
+- Sin límite diario de descargas; máximo 3 a la vez (2 por defecto).
+- Textos de la interfaz siempre en los dos idiomas: `tr("…", "…")` o `trf`. Los
+  comentarios del código, en inglés, como en SharkTools.
+- Estilo visual de la app: tema «Marea Profunda» (el `theme.rs` de SharkTools copia los
+  valores del `Theme.qml` de SharkCut). La web usa la marca Marea Nocturna.
+- En textos públicos no se nombran otros programas de descarga ni se da a entender
+  relación con ningún sitio web.
+- No se copia código ni recursos de productos de pago.
+- Respetar las fases del plan; no adelantar funciones de fases posteriores.
+- Los tests no usan internet.
+
+## Comandos
+- cargo test
+- cargo clippy --all-targets
+- Comprobar que compila para Windows desde Linux:
+  rustup target add x86_64-pc-windows-gnu && cargo clippy --target x86_64-pc-windows-gnu --all-targets
