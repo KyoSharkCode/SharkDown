@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SharkDown · Descargar</title>
+<meta name="description" content="SharkDown: descarga video y audio desde un enlace. Gratis y libre para Windows, sin cuentas ni cookies.">
+<link rel="icon" href="icono.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=Cherry+Bomb+One&family=Fredoka:wght@500;600;700&family=M+PLUS+Rounded+1c:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  /* Marea Nocturna, como la página de SharkCut. */
+  :root {
+    --abisal: #0A1030; --indigo: #2B2F7A; --aleta: #3A7BD5; --bioluz: #6FE3F0;
+    --espuma: #C9E6F2; --lavanda: #BDB0E6; --perla: #F5F3FB; --oro: #F4C542;
+    --pegatina: #0f1a4a;
+  }
+  /* Cada texto va en los dos idiomas; solo se ve el de la página. */
+  html[lang="es"] .en, html[lang="en"] .es { display: none !important; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 50% 0%, #1a2470 0%, var(--abisal) 60%) fixed, var(--abisal);
+    color: var(--perla);
+    font-family: "M PLUS Rounded 1c", system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+  /* Cielo: estrellas que titilan y la luna con su halo */
+  .cielo { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .estrella { position: absolute; width: 3px; height: 3px; border-radius: 50%;
+    background: var(--espuma); animation: titilar 3s ease-in-out infinite; }
+  @keyframes titilar { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+  .luna { position: absolute; top: 48px; right: 9vw; width: 96px; height: 96px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 38%, #fff 0%, var(--espuma) 55%, #9cc6dc 100%);
+    box-shadow: 0 0 40px 14px rgba(201, 230, 242, .35), 0 0 120px 40px rgba(111, 227, 240, .12); }
+  /* Mar: olas con borde pegatina y una aleta que nada */
+  .mar { position: fixed; left: 0; right: 0; bottom: 0; height: 120px; z-index: 0; pointer-events: none; }
+  .mar svg { position: absolute; bottom: 0; width: 200%; height: 120px; animation: oleaje 18s linear infinite; }
+  .mar svg.lejos { opacity: .5; animation-duration: 28s; bottom: 18px; }
+  @keyframes oleaje { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .aleta-nada { position: absolute; bottom: 70px; width: 46px; animation: nadar 22s linear infinite; }
+  @keyframes nadar { from { left: -60px; } to { left: 105vw; } }
+
+  .idioma { position: fixed; top: 16px; left: 16px; z-index: 2; display: flex; gap: 6px; }
+  .idioma button { font-family: "Chakra Petch", sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 1px;
+    color: var(--espuma); background: rgba(15, 26, 74, .8); border: 2px solid var(--indigo); border-radius: 999px;
+    padding: 4px 12px; cursor: pointer; }
+  .idioma button[aria-pressed="true"] { color: var(--abisal); background: var(--bioluz); border-color: var(--bioluz); }
+
+  main { position: relative; z-index: 1; max-width: 920px; margin: 0 auto; padding: 56px 20px 180px; }
+  .marca { display: flex; align-items: center; gap: 18px; justify-content: center; }
+  .marca img { width: 84px; height: 84px; border-radius: 20px;
+    box-shadow: 0 0 0 5px #fff, 0 0 0 9px var(--abisal), 0 9px 0 9px var(--abisal); transform: rotate(-3deg); }
+  h1 { font-family: "Cherry Bomb One", cursive; font-weight: 400; font-size: clamp(48px, 9vw, 84px);
+    margin: 0; letter-spacing: 1px; color: var(--perla);
+    -webkit-text-stroke: 3px var(--abisal); paint-order: stroke fill;
+    text-shadow: 0 6px 0 var(--abisal), 0 0 24px rgba(111, 227, 240, .45); }
+  .lema { text-align: center; font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 20px;
+    color: var(--espuma); margin: 14px 0 34px; }
+
+  .tarjeta { background: var(--pegatina); border-radius: 28px; padding: 30px;
+    box-shadow: 0 0 0 6px #fff, 0 0 0 11px var(--abisal), 0 11px 0 11px var(--abisal);
+    transform: rotate(-1deg); animation: aparecer .7s cubic-bezier(.34, 1.56, .64, 1) both; }
+  @keyframes aparecer { from { transform: rotate(-1deg) scale(.85); opacity: 0; } }
+  .descarga { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; }
+  .chip { display: inline-block; font-family: "Chakra Petch", sans-serif; font-weight: 700; font-size: 13px;
+    letter-spacing: 1.5px; text-transform: uppercase; color: var(--abisal); background: var(--bioluz);
+    padding: 5px 12px; border-radius: 999px; }
+  .chip.oro { background: var(--oro); }
+  .version { font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 34px; margin: 10px 0 4px; }
+  .detalle { color: var(--espuma); font-size: 14px; }
+  .boton { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; cursor: pointer;
+    font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 22px; color: var(--abisal);
+    background: var(--bioluz); padding: 18px 30px; border-radius: 20px; border: none;
+    box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--abisal), 0 8px 0 8px var(--abisal);
+    transition: transform .2s cubic-bezier(.34, 1.56, .64, 1); }
+  .boton:hover { transform: translateY(-3px) rotate(-1deg); }
+  .boton[aria-disabled="true"] { background: var(--lavanda); cursor: default; }
+  .boton svg { width: 26px; height: 26px; }
+  .secundario { margin-top: 14px; font-size: 14px; color: var(--espuma); }
+  .secundario a { color: var(--bioluz); }
+
+  h2 { font-family: "Cherry Bomb One", cursive; font-weight: 400; font-size: 34px; text-align: center;
+    margin: 64px 0 24px; -webkit-text-stroke: 2px var(--abisal); paint-order: stroke fill;
+    text-shadow: 0 4px 0 var(--abisal); }
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 24px; }
+  .funcion { background: var(--pegatina); border-radius: 22px; padding: 20px;
+    box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--abisal), 0 8px 0 8px var(--abisal); }
+  .funcion:nth-child(odd) { transform: rotate(1deg); }
+  .funcion:nth-child(even) { transform: rotate(-1deg); }
+  .funcion h3 { font-family: "Fredoka", sans-serif; font-weight: 700; margin: 0 0 6px; font-size: 19px; color: var(--bioluz); }
+  .funcion p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--espuma); }
+  .nota { background: rgba(43, 47, 122, .55); border: 2px solid var(--indigo); border-radius: 18px;
+    padding: 18px 22px; font-size: 14px; line-height: 1.6; color: var(--espuma); }
+  .nota b { color: var(--perla); }
+  .nota a:not(.boton) { color: var(--bioluz); }
+  .novedades { margin-top: 22px; font-size: 14px; line-height: 1.6; color: var(--espuma); }
+  .novedades h1, .novedades h2, .novedades h3 { all: unset; display: block; font-family: "Fredoka", sans-serif;
+    font-weight: 700; color: var(--perla); margin: 10px 0 4px; font-size: 16px; }
+  .requisitos { margin: 0; padding-left: 20px; }
+  .boton.lavanda { background: var(--lavanda); }
+  .boton.espuma { background: var(--espuma); }
+  /* Botones pequeños del pie (¿Algo falla?, Licencias, Marca): la misma pegatina, en chico */
+  .boton.pequeno { font-size: 15px; padding: 9px 16px; gap: 8px; border-radius: 14px;
+    box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--abisal), 0 5px 0 6px var(--abisal); }
+  .boton.pequeno svg { width: 18px; height: 18px; }
+  .botones-pie { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; margin: 14px 0 22px; }
+  .botones-pie .boton:nth-child(odd):hover { transform: translateY(-3px) rotate(1deg); }
+  .suite { text-align: center; }
+  .suite p { margin: 0 0 22px; }
+  .suite .enlace { display: block; margin-top: 22px; font-size: 14px; }
+  footer { text-align: center; margin-top: 56px; font-size: 13px; line-height: 1.7; color: var(--espuma); }
+  footer a { color: var(--bioluz); }
+  .legal { max-width: 640px; margin: 10px auto 0; font-size: 12px; opacity: .85; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+  @media (max-width: 600px) { .luna { top: 12px; right: 12px; width: 44px; height: 44px; } }
+</style>
+</head>
+<body>
+<div class="cielo" id="cielo"><div class="luna"></div></div>
+<div class="mar">
+  <svg class="lejos" viewBox="0 0 1440 120" preserveAspectRatio="none">
+    <path d="M0 60 Q90 30 180 60 T360 60 T540 60 T720 60 T900 60 T1080 60 T1260 60 T1440 60 V120 H0Z" fill="#2B2F7A"/>
+  </svg>
+  <svg class="aleta-nada" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M2.75 18.76C7.79 17.56 14.75 12.28 21.23 3.4C18.35 7.96 16.91 13.48 18.83 18.76Z" fill="#3A7BD5" stroke="#0A1030" stroke-width="1.6" stroke-linejoin="round"/>
+  </svg>
+  <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+    <path d="M0 70 Q90 40 180 70 T360 70 T540 70 T720 70 T900 70 T1080 70 T1260 70 T1440 70 V120 H0Z"
+          fill="#3A7BD5" stroke="#fff" stroke-width="5"/>
+    <path d="M0 70 Q90 40 180 70 T360 70 T540 70 T720 70 T900 70 T1080 70 T1260 70 T1440 70"
+          fill="none" stroke="#0A1030" stroke-width="2.5" transform="translate(0 4)"/>
+  </svg>
+</div>
+
+<nav class="idioma" aria-label="Idioma / Language">
+  <button type="button" data-idioma="es" aria-pressed="true">ES</button>
+  <button type="button" data-idioma="en" aria-pressed="false">EN</button>
+</nav>
+
+<main>
+  <div class="marca">
+    <img src="icono.png" alt="">
+    <h1>SharkDown</h1>
+  </div>
+  <p class="lema">
+    <span class="es">Descarga video y audio desde un enlace. Gratis para Windows 🦈🌊</span>
+    <span class="en">Download video and audio from a link. Free for Windows 🦈🌊</span>
+  </p>
+
+  <section class="tarjeta">
+    <div class="descarga">
+      <div>
+        <span class="chip" id="estado"><span class="es">Gratis y libre</span><span class="en">Free and open source</span></span>
+        <div class="version" id="version">
+          <span class="es">Buscando la última versión…</span><span class="en">Looking for the latest version…</span>
+        </div>
+        <div class="detalle" id="detalle">
+          <span class="es">Windows 10 y 11 (64 bits)</span><span class="en">Windows 10 and 11 (64-bit)</span>
+        </div>
+      </div>
+      <a class="boton" id="boton" href="https://github.com/KyoSharkCode/SharkDown/releases/latest" aria-disabled="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#0A1030" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>
+        <span id="textoBoton"><span class="es">Descargar para Windows</span><span class="en">Download for Windows</span></span>
+      </a>
+    </div>
+    <div class="secundario" id="secundario">
+      <span class="es">¿Prefieres sin instalar?</span><span class="en">Rather not install it?</span>
+      <a id="zip" href="https://github.com/KyoSharkCode/SharkDown/releases/latest"><span class="es">Versión portable (.zip)</span><span class="en">Portable version (.zip)</span></a>
+      · <a href="https://github.com/KyoSharkCode/SharkDown/releases"><span class="es">Todas las versiones</span><span class="en">All versions</span></a>
+    </div>
+    <div class="secundario">
+      <span class="es">🧰 ¿Quieres todas las apps Shark? Instálalas juntas con <a href="https://kyosharkcode.github.io/SharkTools/">SharkTools</a>.</span>
+      <span class="en">🧰 Want every Shark app? Install them together with <a href="https://kyosharkcode.github.io/SharkTools/">SharkTools</a>.</span>
+    </div>
+    <div class="novedades" id="novedades"></div>
+  </section>
+
+  <h2><span class="es">¿Qué trae? ✨</span><span class="en">What's inside? ✨</span></h2>
+  <div class="rejilla">
+    <div class="funcion">
+      <h3><span class="es">Pega y listo</span><span class="en">Paste and go</span></h3>
+      <p class="es">Pega el enlace y SharkDown te enseña la miniatura, el título, la duración y las calidades que tiene.</p>
+      <p class="en">Paste the link and SharkDown shows the thumbnail, title, length and the qualities it has.</p>
+    </div>
+    <div class="funcion">
+      <h3><span class="es">Video hasta 4K</span><span class="en">Video up to 4K</span></h3>
+      <p class="es">En MP4 o MKV, con la calidad que elijas. Funciona con YouTube y con muchos otros sitios de video.</p>
+      <p class="en">In MP4 or MKV, at the quality you choose. Works with YouTube and many other video sites.</p>
+    </div>
+    <div class="funcion">
+      <h3><span class="es">Solo el audio</span><span class="en">Just the audio</span></h3>
+      <p class="es">En MP3, M4A, WAV u OPUS, con la mejor calidad disponible.</p>
+      <p class="en">In MP3, M4A, WAV or OPUS, at the best quality available.</p>
+    </div>
+    <div class="funcion">
+      <h3><span class="es">Listo para editar</span><span class="en">Ready to edit</span></h3>
+      <p class="es">«Convertir a H.264 para editores» deja un MP4 que abre cualquier editor, también en 1440p y 4K.</p>
+      <p class="en">«Convert to H.264 for video editors» gives you an MP4 any editor opens, also in 1440p and 4K.</p>
+    </div>
+    <div class="funcion">
+      <h3><span class="es">Solo un fragmento</span><span class="en">Just a part</span></h3>
+      <p class="es">Recorta con «desde» y «hasta» y baja solo lo que necesitas.</p>
+      <p class="en">Cut with «from» and «to» and download only what you need.</p>
+    </div>
+    <div class="funcion">
+      <h3><span class="es">Listas completas</span><span class="en">Whole playlists</span></h3>
+      <p class="es">Cada video en su archivo, dentro de una carpeta con el nombre de la lista.</p>
+      <p class="en">Each video in its own file, inside a folder named after the playlist.</p>
+    </div>
+    <div class="funcion">
+      <h3><span class="es">Tu cola, sin límites</span><span class="en">Your queue, no limits</span></h3>
+      <p class="es">Hasta 3 a la vez, sin límite diario. Si el sitio pide una pausa, SharkDown te avisa y sigue solo.</p>
+      <p class="en">Up to 3 at once, with no daily limit. If the site asks for a pause, SharkDown tells you and carries on.</p>
+    </div>
+    <div class="funcion">
+      <h3><span class="es">Sin cuentas ni cookies</span><span class="en">No accounts, no cookies</span></h3>
+      <p class="es">SharkDown nunca inicia sesión ni lee nada de tu navegador. No recoge datos tuyos.</p>
+      <p class="en">SharkDown never signs in or reads anything from your browser. It collects no data about you.</p>
+    </div>
+  </div>
+
+  <h2><span class="es">Requisitos 🖥️</span><span class="en">Requirements 🖥️</span></h2>
+  <div class="nota">
+    <ul class="requisitos es">
+      <li><b>Windows 10 u 11</b> de 64 bits.</li>
+      <li><b>Todo incluido:</b> el instalador trae lo que SharkDown necesita (yt-dlp, Deno y FFmpeg). No hay que instalar nada más.</li>
+      <li>Conexión a internet y espacio en disco para lo que descargues.</li>
+    </ul>
+    <ul class="requisitos en">
+      <li><b>Windows 10 or 11</b>, 64-bit.</li>
+      <li><b>Everything included:</b> the installer brings what SharkDown needs (yt-dlp, Deno and FFmpeg). Nothing else to install.</li>
+      <li>An internet connection and disk space for what you download.</li>
+    </ul>
+  </div>
+
+  <h2><span class="es">Antes de instalar 💙</span><span class="en">Before installing 💙</span></h2>
+  <div class="nota">
+    <div class="es">
+      <b>Windows puede avisar</b> («Windows protegió tu PC») porque SharkDown aún no tiene firma digital:
+      pulsa <b>Más información → Ejecutar de todas formas</b>.<br>
+      <b>Siempre al día:</b> SharkDown pone su motor de descargas al día solo cada vez que lo abres, y te avisa
+      cuando hay una versión nueva de la app.<br>
+      <b>Úsalo con cabeza:</b> descarga solo contenido propio, con licencia libre o con permiso de su autor, y
+      respeta las condiciones de cada sitio.<br>
+      Es software libre: <a href="https://github.com/KyoSharkCode/SharkDown">código en GitHub</a>, y las licencias
+      de sus componentes van en la carpeta <i>licenses</i>.
+    </div>
+    <div class="en">
+      <b>Windows may warn you</b> («Windows protected your PC») because SharkDown is not digitally signed yet:
+      click <b>More info → Run anyway</b>.<br>
+      <b>Always up to date:</b> SharkDown updates its download engine by itself every time you open it, and tells
+      you when there is a new version of the app.<br>
+      <b>Use it wisely:</b> only download your own content, freely licensed content or content you have
+      permission for, and respect each site's terms.<br>
+      It is free software: <a href="https://github.com/KyoSharkCode/SharkDown">code on GitHub</a>, and the licenses
+      of its components are in the <i>licenses</i> folder.
+    </div>
+  </div>
+
+  <h2><span class="es">Todas las apps Shark 🧰</span><span class="en">Every Shark app 🧰</span></h2>
+  <div class="nota suite">
+    <p class="es"><b>SharkTools</b> reúne todas las apps Shark en un solo sitio: instala SharkDown y las demás
+      con un clic y tenlas siempre al día. Gratis para Windows, sin cuentas ni datos.</p>
+    <p class="en"><b>SharkTools</b> brings every Shark app together: install SharkDown and the rest with one
+      click and keep them up to date. Free for Windows, no accounts, no data.</p>
+    <a class="boton" href="https://kyosharkcode.github.io/SharkTools/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#0A1030" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM9 8V5h6v3M4 13h16"/></svg>
+      <span><span class="es">Conocer SharkTools</span><span class="en">Meet SharkTools</span></span>
+    </a>
+  </div>
+
+  <footer>
+    <span class="es">Hecho con 💙 por <b>@KyoSumiVT</b></span><span class="en">Made with 💙 by <b>@KyoSumiVT</b></span>
+    <div class="botones-pie">
+      <a class="boton pequeno" href="https://github.com/KyoSharkCode/SharkDown/issues">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#0A1030" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM12 8v3M12 13.5v.01"/></svg>
+        <span><span class="es">¿Algo falla? Cuéntanoslo</span><span class="en">Something wrong? Tell us</span></span>
+      </a>
+      <a class="boton pequeno lavanda" href="https://github.com/KyoSharkCode/SharkDown/blob/main/licenses/LEEME.md">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#0A1030" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h6"/></svg>
+        <span><span class="es">Licencias</span><span class="en">Licenses</span></span>
+      </a>
+      <a class="boton pequeno espuma" href="https://github.com/KyoSharkCode/SharkDown/blob/main/MARCA.md">
+        <svg viewBox="0 0 24 24" fill="#0A1030" stroke="none"><path d="M2.75 18.76C7.79 17.56 14.75 12.28 21.23 3.4C18.35 7.96 16.91 13.48 18.83 18.76Z"/></svg>
+        <span><span class="es">Marca</span><span class="en">Brand</span></span>
+      </a>
+    </div>
+    <a href="privacidad.html"><span class="es">Privacidad</span><span class="en">Privacy</span></a> ·
+    <a href="firma.html"><span class="es">Firma del código</span><span class="en">Code signing</span></a>
+    <p class="legal es">© 2026 KyoSumiVT. SharkDown es software libre bajo la licencia GPL 3.0.
+      El nombre «SharkDown», el logotipo y el icono no están cubiertos por esa licencia:
+      una versión modificada debe llevar otro nombre y otro icono. SharkDown no está afiliado a
+      YouTube ni a ningún otro sitio.</p>
+    <p class="legal en">© 2026 KyoSumiVT. SharkDown is free software under the GPL 3.0 license.
+      The «SharkDown» name, logo and icon are not covered by that license: a modified version
+      must carry another name and icon. SharkDown is not affiliated with YouTube or any other site.</p>
+  </footer>
+</main>
+
+<script>
+  // Estrellas del cielo (posición y ritmo al azar).
+  const cielo = document.getElementById("cielo");
+  for (let i = 0; i < 70; i++) {
+    const e = document.createElement("div");
+    e.className = "estrella";
+    e.style.left = Math.random() * 100 + "%";
+    e.style.top = Math.random() * 65 + "%";
+    e.style.animationDelay = (Math.random() * 3).toFixed(2) + "s";
+    const lado = Math.random() < .2 ? 4 : 2;
+    e.style.width = e.style.height = lado + "px";
+    cielo.appendChild(e);
+  }
+
+  const $ = (id) => document.getElementById(id);
+
+  // Idioma: el que pida la dirección (?lang=en), si no el del navegador. No se guarda nada.
+  let idioma = new URLSearchParams(location.search).get("lang") ||
+    ((navigator.language || "es").toLowerCase().startsWith("es") ? "es" : "en");
+  const t = (es, en) => idioma === "es" ? es : en;
+  function ponerIdioma(nuevo) {
+    idioma = nuevo === "en" ? "en" : "es";
+    document.documentElement.lang = idioma;
+    document.title = "SharkDown · " + t("Descargar", "Download");
+    document.querySelectorAll("[data-idioma]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.idioma === idioma)));
+    pintar();
+  }
+  document.querySelectorAll("[data-idioma]").forEach((b) => b.addEventListener("click", () => ponerIdioma(b.dataset.idioma)));
+
+  // La última versión publicada (GitHub Releases): su instalador, su .zip y sus novedades.
+  let release = null;
+  let estado = "buscando"; // buscando | lista | sin-version
+  const megas = (bytes) => (bytes / 1048576).toFixed(0) + " MB";
+  const textoSeguro = (texto) => texto.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  // Markdown sencillo de las novedades (títulos, listas, negritas).
+  function markdown(md) {
+    return md.split(/\r?\n/).map((linea) => {
+      let l = textoSeguro(linea).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+      if (/^#+\s/.test(l)) return "<h3>" + l.replace(/^#+\s/, "") + "</h3>";
+      if (/^[-*]\s/.test(l)) return "• " + l.replace(/^[-*]\s/, "") + "<br>";
+      return l ? l + "<br>" : "";
+    }).join("");
+  }
+  function desactivar(texto) {
+    $("textoBoton").textContent = texto;
+    $("boton").setAttribute("aria-disabled", "true");
+    $("boton").removeAttribute("href");
+  }
+  // Los textos que dependen de la versión, en el idioma de la página.
+  function pintar() {
+    if (estado === "sin-version") {
+      $("estado").textContent = t("Muy pronto", "Coming soon");
+      $("estado").classList.add("oro");
+      $("version").textContent = t("¡Casi listo!", "Almost ready!");
+      desactivar(t("Muy pronto", "Coming soon"));
+      $("secundario").style.display = "none";
+      return;
+    }
+    if (estado !== "lista") return;
+    const version = release.tag_name.replace(/^v/, "");
+    $("version").textContent = "SharkDown " + version;
+    const instalador = release.assets.find((a) => /-Setup\.exe$/i.test(a.name));
+    const zip = release.assets.find((a) => /\.zip$/i.test(a.name));
+    if (instalador) {
+      $("boton").href = instalador.browser_download_url;
+      $("textoBoton").textContent = t("Descargar para Windows", "Download for Windows");
+      const fecha = new Date(release.published_at).toLocaleDateString(idioma, { day: "numeric", month: "long", year: "numeric" });
+      $("detalle").textContent = t("Windows 10 y 11 (64 bits)", "Windows 10 and 11 (64-bit)") + " · " + megas(instalador.size) + " · " + fecha;
+    } else {
+      // La versión acaba de salir y GitHub aún está preparando el instalador (unos minutos).
+      desactivar(t("Preparando…", "Getting ready…"));
+      $("detalle").textContent = t("El instalador estará listo en unos minutos: vuelve a cargar la página.",
+        "The installer will be ready in a few minutes: reload the page.");
+    }
+    if (zip) $("zip").href = zip.browser_download_url;
+    else $("secundario").style.display = "none";
+    // Las novedades se escriben en español al publicar cada versión.
+    if (release.body) $("novedades").innerHTML = "<h3>" + t("Novedades", "What's new (in Spanish)") + "</h3>" + markdown(release.body);
+  }
+  fetch("https://api.github.com/repos/KyoSharkCode/SharkDown/releases/latest")
+    .then((r) => r.ok ? r.json() : Promise.reject(r.status))
+    .then((datos) => { release = datos; estado = "lista"; pintar(); })
+    .catch(() => { estado = "sin-version"; pintar(); });
+  ponerIdioma(idioma);
+</script>
+</body>
+</html>

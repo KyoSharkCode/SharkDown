@@ -1,0 +1,84 @@
+# SharkDown
+
+App de escritorio para Windows, gratuita y libre (GPL 3.0), que descarga video y audio
+desde un enlace; la desarrolla KyoSumiVT y es parte de la familia Shark (SharkCut,
+SharkTools…). El plan y las decisiones están en docs/PLAN.md: léelo antes de proponer
+cambios grandes.
+
+## Stack
+- Rust (edición 2021). Interfaz con egui/eframe, como SharkTools (fase 2).
+- Motor: yt-dlp como programa externo, con Deno (YouTube lo exige) y ffmpeg/ffprobe.
+  Los tres van en `herramientas\` junto a `SharkDown.exe`; yt-dlp se actualiza en
+  `%APPDATA%\KyoSumiVT\SharkDown\herramientas` y esa copia tiene preferencia.
+- Pruebas: `cargo test`, con un yt-dlp simulado (`examples/mock_ytdlp.rs`; `cargo test`
+  compila los ejemplos y `tests/downloads.rs` lo busca en `target/<perfil>/examples`).
+
+## Arquitectura (src/)
+- El núcleo no dibuja y se prueba sin ventana:
+  - `request.rs`: lo que pide el usuario (`Request`, `Mode`, `Quality`…) y los argumentos
+    de yt-dlp (`common_args`, `info_args`, `download_args`).
+  - `clip.rs`: tiempos «desde/hasta» y `--download-sections`.
+  - `progress.rs`: lee la salida de yt-dlp (plantillas `SDP|`, `SDPP|`, `SDFILE|` y sus
+    mensajes de listas, formatos y pausas «Sleeping N seconds»).
+  - `job.rs`: una descarga, su estado, el porcentaje y el aviso de pausa larga (> 30 s).
+  - `downloads.rs`: la cola (hasta N a la vez), hilos que siguen cada proceso, cancelar,
+    reintentar, quitar; `fetch_info` y `ytdlp_version`.
+  - `process.rs`: lanzar programas sin consola y terminarlos con todo lo que lanzaron
+    (objetos de trabajo en Windows).
+  - `errors.rs`: errores de yt-dlp → mensajes comprensibles en los dos idiomas.
+  - `info.rs`: el JSON de `--dump-single-json`.
+  - `settings.rs` (`ajustes.txt`, clave=valor), `paths.rs`, `tools.rs`, `i18n.rs`.
+  - `net.rs`: HTTPS con ureq (límite de tamaño, descarga a `.parcial` y comprobación
+    SHA-256). `update.rs`: yt-dlp al día al abrir (desde sus releases, con
+    `SHA2-256SUMS`; si está en uso, queda como `.nuevo` hasta el próximo arranque) y aviso
+    de versión nueva de SharkDown. `version.rs`: comparar versiones. `SHARKDOWN_SERVIDOR`
+    apunta ambas a un servidor local en `tests/update.rs`.
+- La ventana (binario `SharkDown`, eframe/egui como SharkTools):
+  - `main.rs`: una sola copia, icono y tamaño de la ventana.
+  - `app.rs`: página principal (enlace, vista previa, opciones, cola) y ajustes; busca la
+    información del enlace 500 ms después de dejar de escribir, en otro hilo.
+  - `theme.rs` y `widgets.rs`: copiados de SharkTools (Marea Profunda).
+  - `shell.rs`: una sola copia (mutex y evento), carpeta con el diálogo de Windows,
+    mostrar archivos en el Explorador, portapapeles.
+  - `thumbnails.rs`: miniaturas por HTTPS, con límite de tamaño.
+
+## Reparto (fase 3) y web (fase 4)
+- `tools/herramientas.ps1`: versiones y SHA-256 fijados de yt-dlp, Deno y FFmpeg; al
+  cambiar FFmpeg, cambiar también `FFMPEG_*`/`X264_COMMIT` de `build.yml` y
+  `licenses/LEEME.md`.
+- `installer/SharkDown.iss` (Inno Setup, por usuario; el `AppId` no cambia nunca).
+- `.github/workflows/build.yml`: al publicar una versión en Releases (etiqueta `vX.Y.Z`
+  igual a la de `Cargo.toml`) añade instalador, `.zip` y fuentes de FFmpeg/x264. Firma con
+  SignPath solo si está configurado (docs/FIRMA.md). `cargo about` genera
+  `licenses/crates-rust.html` (`about.toml`, `tools/licencias/crates.hbs`).
+- `web/` (Marea Nocturna, como SharkCut) se publica con `.github/workflows/pages.yml`.
+  `web/privacidad.html` repite `PRIVACIDAD.md`: cambiar los dos a la vez.
+- Novedades de cada versión: `docs/novedades/X.Y.Z.md`.
+
+## Reglas
+- Sin cuentas ni cookies: nunca `--cookies`, `--cookies-from-browser`, `--username` ni
+  nada que lea sesiones del navegador. Es una decisión del proyecto (docs/PLAN.md).
+- Todo lo que llega a yt-dlp sale de listas cerradas o se valida, y el enlace va el último,
+  tras `--`.
+- Sin límite diario de descargas; máximo 3 a la vez (2 por defecto).
+- Textos de la interfaz siempre en los dos idiomas: `tr("…", "…")` o `trf`. Los
+  comentarios del código, en inglés, como en SharkTools.
+- Estilo visual de la app: tema «Marea Profunda» (el `theme.rs` de SharkTools copia los
+  valores del `Theme.qml` de SharkCut). La web usa la marca Marea Nocturna.
+- En textos públicos no se nombran otros programas de descarga ni se da a entender
+  relación con ningún sitio web.
+- No se copia código ni recursos de productos de pago.
+- Sin Ko-fi ni peticiones de apoyo en la app, el README ni la web: eso solo vive en SharkTools.
+- Respetar las fases del plan; no adelantar funciones de fases posteriores.
+- Los tests no usan internet.
+
+## Comandos
+- cargo test
+- Abrir la ventana sin internet: una carpeta con `examples/mock_ytdlp` copiado como
+  `yt-dlp` (y `deno`, `ffmpeg`, `ffprobe` con cualquier contenido), y
+  `SHARKDOWN_HERRAMIENTAS=<carpeta> SHARKDOWN_DATOS=<otra> cargo run`. Enlaces del simulado:
+  `…/watch?v=1`, `…/slow`, `…/pause` (con `SHARKDOWN_MOCK_PAUSA_MS`), `…/fail`,
+  `…/playlist?list=1`.
+- cargo clippy --all-targets
+- Comprobar que compila para Windows desde Linux:
+  rustup target add x86_64-pc-windows-gnu && cargo clippy --target x86_64-pc-windows-gnu --all-targets
