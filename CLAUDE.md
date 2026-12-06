@@ -28,6 +28,14 @@ cambios grandes.
   - `errors.rs`: errores de yt-dlp → mensajes comprensibles en los dos idiomas.
   - `info.rs`: el JSON de `--dump-single-json`.
   - `settings.rs` (`ajustes.txt`, clave=valor), `paths.rs`, `tools.rs`, `i18n.rs`.
+- La ventana (binario `SharkDown`, eframe/egui como SharkTools):
+  - `main.rs`: una sola copia, icono y tamaño de la ventana.
+  - `app.rs`: página principal (enlace, vista previa, opciones, cola) y ajustes; busca la
+    información del enlace 500 ms después de dejar de escribir, en otro hilo.
+  - `theme.rs` y `widgets.rs`: copiados de SharkTools (Marea Profunda).
+  - `shell.rs`: una sola copia (mutex y evento), carpeta con el diálogo de Windows,
+    mostrar archivos en el Explorador, portapapeles.
+  - `thumbnails.rs`: miniaturas por HTTPS, con límite de tamaño.
 
 ## Reglas
 - Sin cuentas ni cookies: nunca `--cookies`, `--cookies-from-browser`, `--username` ni
@@ -47,6 +55,11 @@ cambios grandes.
 
 ## Comandos
 - cargo test
+- Abrir la ventana sin internet: una carpeta con `examples/mock_ytdlp` copiado como
+  `yt-dlp` (y `deno`, `ffmpeg`, `ffprobe` con cualquier contenido), y
+  `SHARKDOWN_HERRAMIENTAS=<carpeta> SHARKDOWN_DATOS=<otra> cargo run`. Enlaces del simulado:
+  `…/watch?v=1`, `…/slow`, `…/pause` (con `SHARKDOWN_MOCK_PAUSA_MS`), `…/fail`,
+  `…/playlist?list=1`.
 - cargo clippy --all-targets
 - Comprobar que compila para Windows desde Linux:
   rustup target add x86_64-pc-windows-gnu && cargo clippy --target x86_64-pc-windows-gnu --all-targets

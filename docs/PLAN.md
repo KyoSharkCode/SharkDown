@@ -53,4 +53,6 @@ la familia Shark: Rust, interfaz nativa, instalador y SharkTools.
 
 Este entorno de desarrollo no llega a los sitios de video, así que las descargas reales se
 prueban en Windows antes de publicar: video, solo audio, conversión a H.264, recorte,
-lista de reproducción, cancelar y una pausa larga.
+lista de reproducción, cancelar y una pausa larga. De la ventana: el diálogo para elegir
+carpeta, «Mostrar archivo», que una segunda copia traiga al frente la primera y la
+pregunta al cerrar con descargas en curso.

@@ -56,7 +56,9 @@ fn main() {
         if url.contains("pause") {
             let _ = writeln!(out, "[download] Sleeping 42.00 seconds as required by the site...");
             let _ = out.flush();
-            std::thread::sleep(Duration::from_millis(800));
+            // The pause is short so the tests run fast; longer to look at it in the window.
+            let pause = std::env::var("SHARKDOWN_MOCK_PAUSA_MS").ok().and_then(|ms| ms.parse().ok()).unwrap_or(800);
+            std::thread::sleep(Duration::from_millis(pause));
         }
         let _ = writeln!(out, "[info] abc: Downloading 1 format(s): {}", if audio { "251" } else { "399+251" });
         let streams = if audio { 1 } else { 2 };

@@ -20,7 +20,9 @@ SharkDown solo se conecta en estos casos:
 
 1. **Al leer y descargar un enlace.** Cuando pegas un enlace, SharkDown (a través de su
    motor, yt-dlp) se conecta al sitio de ese enlace para leer el título, la miniatura y
-   las calidades, y después para descargar el video o el audio que elijas.
+   las calidades, y después para descargar el video o el audio que elijas. Para mostrarte
+   la miniatura, SharkDown la pide al servidor de imágenes del propio sitio (solo por
+   HTTPS).
 2. **Para mantener al día el motor de descargas.** Los sitios cambian a menudo, así que
    SharkDown pregunta a GitHub (`github.com`) por la última versión de yt-dlp y, si hay
    una nueva, la descarga de su repositorio oficial y comprueba su huella SHA-256 antes
