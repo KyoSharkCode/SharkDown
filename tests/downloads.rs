@@ -12,11 +12,13 @@ use sharkdown::request::{AudioFormat, Container, Mode, Quality, Request};
 use sharkdown::tools::Tools;
 
 fn mock() -> PathBuf {
-    // target/<perfil>/deps/downloads-xxxx → target/<perfil>/examples/mock_ytdlp
-    let deps = std::env::current_exe().unwrap().parent().unwrap().to_path_buf();
-    let mock = deps.parent().unwrap().join("examples").join(format!("mock_ytdlp{}", std::env::consts::EXE_SUFFIX));
-    assert!(mock.exists(), "falta {} (cargo test compila los ejemplos)", mock.display());
-    mock
+    // `cargo test` builds the examples into target/<profile>/examples. This test runs
+    // from somewhere below target/<profile> (deps/ or, in newer versions of Cargo,
+    // build/<package>/<hash>/out/), so look upwards for that folder.
+    let name = format!("mock_ytdlp{}", std::env::consts::EXE_SUFFIX);
+    let exe = std::env::current_exe().unwrap();
+    let found = exe.ancestors().skip(1).map(|dir| dir.join("examples").join(&name)).find(|mock| mock.is_file());
+    found.unwrap_or_else(|| panic!("no encuentro {name} sobre {} (cargo test compila los ejemplos)", exe.display()))
 }
 
 fn tools() -> Tools {
