@@ -24,16 +24,19 @@ SharkDown solo se conecta en estos casos:
    la miniatura, SharkDown la pide al servidor de imágenes del propio sitio (solo por
    HTTPS).
 2. **Para mantener al día el motor de descargas.** Los sitios cambian a menudo, así que
-   SharkDown pregunta a GitHub (`github.com`) por la última versión de yt-dlp y, si hay
+   cada vez que abres SharkDown (y cuando pulsas «Buscar ahora» en los ajustes) pregunta a
+   GitHub (`api.github.com` y `github.com`) por la última versión de yt-dlp y, si hay
    una nueva, la descarga de su repositorio oficial y comprueba su huella SHA-256 antes
    de usarla.
-3. **Para buscar versiones nuevas de SharkDown.** Pregunta a GitHub (`api.github.com`)
-   cuál es la última versión publicada.
+3. **Para buscar versiones nuevas de SharkDown.** Al abrirse, pregunta a GitHub
+   (`api.github.com`) cuál es la última versión publicada y, si hay una nueva, te avisa.
+   SharkDown no la descarga por su cuenta: la descargas tú desde su página.
 4. **Al abrir enlaces.** Si pulsas un enlace (GitHub, la página de SharkDown, las
    licencias…), se abre en tu navegador.
 
 En esas conexiones, cada sitio recibe lo que recibe cualquier página web que visitas: tu
-dirección IP y datos técnicos de la petición. Lo que hagan con esos datos se rige por sus
+dirección IP y datos técnicos de la petición (en las consultas a GitHub, también la
+versión de SharkDown que usas). Lo que hagan con esos datos se rige por sus
 propias políticas de privacidad. La de GitHub:
 <https://docs.github.com/es/site-policy/privacy-policies/github-general-privacy-statement>
 
@@ -46,6 +49,12 @@ propias políticas de privacidad. La de GitHub:
 
 La lista de descargas solo existe mientras SharkDown está abierto: no se guarda un
 historial. Para borrarlo todo, desinstala SharkDown y borra su carpeta de datos.
+
+## La página de descarga
+
+La página de descarga (<https://kyosharkcode.github.io/SharkDown/>) está alojada en GitHub
+Pages, consulta la última versión a GitHub y carga sus tipografías de Google Fonts. No usa
+cookies ni estadísticas propias.
 
 ## Cambios y contacto
 

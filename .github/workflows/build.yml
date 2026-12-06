@@ -16,6 +16,9 @@ env:
   FFMPEG_SOURCE_VERSION: "9.0.2"
   FFMPEG_SOURCE_SHA256: "8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e"
   X264_COMMIT: "0480cb05fa188d37ae87e8f4fd8f1aea3711f7ee"
+  # La revisión de x264 que declara la compilación de FFmpeg («x264 v0.165.3223» en
+  # FFmpeg-README.txt); se comprueba que el commit de arriba es esa misma revisión.
+  X264_REVISION: "3223"
 
 jobs:
   # El núcleo (argumentos, progreso, cola, actualizaciones) se prueba sin ventana y sin
@@ -162,20 +165,27 @@ jobs:
         shell: pwsh
         run: Move-Item -Force dist\instalador-firmado\SharkDown-*-Setup.exe dist\
 
-      # Solo al publicar: el código fuente de FFmpeg y de x264 que exige la GPL
-      # (licenses/LEEME.md). FFmpeg, comprobado con su SHA-256; x264, por su commit.
+      # El código fuente de FFmpeg y de x264 que exige la GPL (licenses/LEEME.md). Se prepara
+      # en cada compilación, para saber a tiempo si algo no cuadra, y solo se publica al
+      # publicar una versión. FFmpeg, comprobado con su SHA-256; x264, con su commit, que debe
+      # ser la revisión que declara la compilación de FFmpeg.
       - name: Código fuente de FFmpeg
-        if: env.PUBLICAR == 'true'
         shell: pwsh
         run: |
           $ffmpeg = "dist\ffmpeg-$env:FFMPEG_SOURCE_VERSION.tar.xz"
           Invoke-WebRequest "https://ffmpeg.org/releases/ffmpeg-$env:FFMPEG_SOURCE_VERSION.tar.xz" -OutFile $ffmpeg
           $hash = (Get-FileHash $ffmpeg -Algorithm SHA256).Hash.ToLower()
           if ($hash -ne $env:FFMPEG_SOURCE_SHA256) { throw "El SHA-256 de $ffmpeg no coincide ($hash)" }
+          $readme = Get-Content -Raw dist\SharkDown\licenses\FFmpeg-README.txt
+          if ($readme -notmatch "x264 v\d+\.\d+\.$env:X264_REVISION\b") {
+            throw "La compilación de FFmpeg no declara x264 r$env:X264_REVISION: revisar X264_* y licenses/LEEME.md"
+          }
           $corto = $env:X264_COMMIT.Substring(0, 8)
           git init -q x264
-          git -C x264 fetch -q --depth 1 https://code.videolan.org/videolan/x264.git $env:X264_COMMIT
+          git -C x264 fetch -q https://code.videolan.org/videolan/x264.git $env:X264_COMMIT
           if ($LASTEXITCODE -ne 0) { throw "No se pudo descargar x264" }
+          $revision = (git -C x264 rev-list --count FETCH_HEAD).Trim()
+          if ($revision -ne $env:X264_REVISION) { throw "El commit de x264 es la revisión $revision, no $env:X264_REVISION" }
           git -C x264 archive --format=tar.gz --prefix="x264-$corto/" -o "..\dist\x264-$corto.tar.gz" FETCH_HEAD
           if ($LASTEXITCODE -ne 0) { throw "No se pudo empaquetar x264" }
 

@@ -4,9 +4,8 @@ Descarga video y audio desde un enlace, gratis y sin cuentas. Una app de la fami
 para Windows, de código abierto y escrita en Rust (sin navegador embebido: un único
 `SharkDown.exe`).
 
-> **En preparación.** Todavía no hay una versión publicada. Cuando salga, se podrá
-> descargar desde [Releases](https://github.com/KyoSharkCode/SharkDown/releases) y desde
-> [SharkTools](https://github.com/KyoSharkCode/SharkTools).
+**Descarga:** [kyosharkcode.github.io/SharkDown](https://kyosharkcode.github.io/SharkDown/)
+o en [Releases](https://github.com/KyoSharkCode/SharkDown/releases).
 
 [Reportar un error o proponer una idea](https://github.com/KyoSharkCode/SharkDown/issues)
 
@@ -42,8 +41,9 @@ afiliado a YouTube ni a ningún otro sitio.
 
 ## Requisitos e instalación
 
-Windows 10 u 11 de 64 bits. Descarga `SharkDown-X.Y.Z-Setup.exe` y ejecútalo; no pide
-permisos de administrador. Si Windows avisa («Windows protegió tu PC»), pulsa
+Windows 10 u 11 de 64 bits. Descarga `SharkDown-X.Y.Z-Setup.exe` desde la
+[página de descarga](https://kyosharkcode.github.io/SharkDown/) y ejecútalo; no pide
+permisos de administrador. También hay una versión portable (`.zip`) que no se instala. Si Windows avisa («Windows protegió tu PC»), pulsa
 **Más información → Ejecutar de todas formas**: aún no tiene firma digital.
 
 ## Preguntas frecuentes
@@ -94,6 +94,10 @@ cargo test
   (`i18n.rs`).
 - `SHARKDOWN_HERRAMIENTAS=<carpeta>` hace que SharkDown use yt-dlp, Deno y ffmpeg de esa
   carpeta; `SHARKDOWN_DATOS=<carpeta>`, otra carpeta de datos.
+- En Windows, `pwsh tools\herramientas.ps1 -Destino target\debug` descarga las
+  herramientas (con sus huellas comprobadas) para probar con `cargo run`.
+- `installer/` (Inno Setup) y `.github/workflows/build.yml` arman y publican cada versión;
+  `web/` es la página de descarga. Cómo publicar: [docs/PLAN.md](docs/PLAN.md).
 - El plan y las decisiones del proyecto están en [docs/PLAN.md](docs/PLAN.md).
 
 ## Licencia
@@ -101,4 +105,4 @@ cargo test
 SharkDown es software libre bajo la licencia GPL 3.0 (ver [LICENSE](LICENSE)). El nombre
 «SharkDown», el logotipo y el icono **no** están cubiertos por la GPL: ver
 [MARCA.md](MARCA.md). Los componentes de otros autores (yt-dlp, Deno, FFmpeg) tienen sus
-propias licencias.
+propias licencias: ver [licenses/LEEME.md](licenses/LEEME.md).

@@ -28,6 +28,11 @@ cambios grandes.
   - `errors.rs`: errores de yt-dlp → mensajes comprensibles en los dos idiomas.
   - `info.rs`: el JSON de `--dump-single-json`.
   - `settings.rs` (`ajustes.txt`, clave=valor), `paths.rs`, `tools.rs`, `i18n.rs`.
+  - `net.rs`: HTTPS con ureq (límite de tamaño, descarga a `.parcial` y comprobación
+    SHA-256). `update.rs`: yt-dlp al día al abrir (desde sus releases, con
+    `SHA2-256SUMS`; si está en uso, queda como `.nuevo` hasta el próximo arranque) y aviso
+    de versión nueva de SharkDown. `version.rs`: comparar versiones. `SHARKDOWN_SERVIDOR`
+    apunta ambas a un servidor local en `tests/update.rs`.
 - La ventana (binario `SharkDown`, eframe/egui como SharkTools):
   - `main.rs`: una sola copia, icono y tamaño de la ventana.
   - `app.rs`: página principal (enlace, vista previa, opciones, cola) y ajustes; busca la
@@ -36,6 +41,19 @@ cambios grandes.
   - `shell.rs`: una sola copia (mutex y evento), carpeta con el diálogo de Windows,
     mostrar archivos en el Explorador, portapapeles.
   - `thumbnails.rs`: miniaturas por HTTPS, con límite de tamaño.
+
+## Reparto (fase 3) y web (fase 4)
+- `tools/herramientas.ps1`: versiones y SHA-256 fijados de yt-dlp, Deno y FFmpeg; al
+  cambiar FFmpeg, cambiar también `FFMPEG_*`/`X264_COMMIT` de `build.yml` y
+  `licenses/LEEME.md`.
+- `installer/SharkDown.iss` (Inno Setup, por usuario; el `AppId` no cambia nunca).
+- `.github/workflows/build.yml`: al publicar una versión en Releases (etiqueta `vX.Y.Z`
+  igual a la de `Cargo.toml`) añade instalador, `.zip` y fuentes de FFmpeg/x264. Firma con
+  SignPath solo si está configurado (docs/FIRMA.md). `cargo about` genera
+  `licenses/crates-rust.html` (`about.toml`, `tools/licencias/crates.hbs`).
+- `web/` (Marea Nocturna, como SharkCut) se publica con `.github/workflows/pages.yml`.
+  `web/privacidad.html` repite `PRIVACIDAD.md`: cambiar los dos a la vez.
+- Novedades de cada versión: `docs/novedades/X.Y.Z.md`.
 
 ## Reglas
 - Sin cuentas ni cookies: nunca `--cookies`, `--cookies-from-browser`, `--username` ni

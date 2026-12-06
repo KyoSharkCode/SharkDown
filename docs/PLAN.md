@@ -34,8 +34,13 @@ la familia Shark: Rust, interfaz nativa, instalador y SharkTools.
    `licenses\`; código fuente de FFmpeg publicado junto a cada versión (su licencia GPL lo
    exige); actualización automática de yt-dlp; aviso de versión nueva de SharkDown;
    compilación y publicación en GitHub Actions; hueco preparado para la firma (SignPath),
-   como en SharkCut.
-4. **Página de descarga** — `web/` en Marea Nocturna, publicada sola en GitHub Pages.
+   como en SharkCut. *Hecho:* `installer/SharkDown.iss`, `tools/herramientas.ps1`
+   (versiones y huellas SHA-256 fijadas), `.github/workflows/build.yml` (al publicar una
+   versión en GitHub Releases, añade el instalador, el `.zip` y el código fuente de FFmpeg
+   y x264), `src/update.rs` y `licenses/`.
+4. **Página de descarga** — `web/` en Marea Nocturna, publicada sola en GitHub Pages
+   (`.github/workflows/pages.yml`). *Hecho:* `index.html` (consulta la última versión a
+   GitHub), `privacidad.html` y `firma.html`.
 5. **SharkTools** — entrada en `catalogo.json` (repo SharkTools) con el `AppId` del
    instalador y los textos en los dos idiomas.
 
@@ -49,10 +54,22 @@ la familia Shark: Rust, interfaz nativa, instalador y SharkTools.
 - Si una descarga se cancela, termina yt-dlp con todo lo que lanzó (objetos de trabajo de
   Windows).
 
+## Publicar una versión
+
+1. Subir la versión en `Cargo.toml` (y `Cargo.lock`) y escribir sus novedades en
+   `docs/novedades/X.Y.Z.md`.
+2. Con todo en `main`, crear en GitHub Releases la etiqueta `vX.Y.Z` sobre `main`, con el
+   título «SharkDown X.Y.Z» y las novedades como texto, y publicarla.
+3. `build.yml` comprueba que la etiqueta coincide con la versión, compila y añade a la
+   versión el instalador, el `.zip` y el código fuente de FFmpeg y x264 (unos 15 minutos).
+   La página de descarga los muestra en cuanto están.
+
 ## Pendiente de comprobar en Windows
 
 Este entorno de desarrollo no llega a los sitios de video, así que las descargas reales se
 prueban en Windows antes de publicar: video, solo audio, conversión a H.264, recorte,
 lista de reproducción, cancelar y una pausa larga. De la ventana: el diálogo para elegir
 carpeta, «Mostrar archivo», que una segunda copia traiga al frente la primera y la
-pregunta al cerrar con descargas en curso.
+pregunta al cerrar con descargas en curso. Del instalador: instalar, actualizar encima de
+una versión anterior con SharkDown abierto, desinstalar, y que yt-dlp se actualice solo
+(en la carpeta de datos) cuando sale una versión nueva.

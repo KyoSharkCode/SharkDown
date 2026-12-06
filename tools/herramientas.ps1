@@ -8,10 +8,10 @@ Uso, en Windows y desde la raíz del repositorio:
   pwsh tools\herramientas.ps1 -Destino dist\SharkDown   # lo que hace la compilación
   pwsh tools\herramientas.ps1 -Destino target\debug     # para probar con «cargo run»
 
-Las versiones y sus huellas están fijadas aquí abajo. Para cambiar una versión: cámbiala,
-deja su huella vacía y ejecuta el script. Comprueba la descarga con las sumas que publica
-el propio proyecto (si las hay), muestra la huella nueva y sigue con un aviso; después
-hay que fijarla aquí. Con todas las huellas fijadas, cualquier diferencia es un error.
+Las versiones y sus huellas están fijadas aquí abajo, y cada descarga se compara además
+con las sumas que publica el propio proyecto, cuando se pueden leer. Para cambiar una
+versión: cámbiala, deja su huella vacía y ejecuta el script; muestra la huella nueva y
+sigue con un aviso, y después hay que fijarla aquí. Cualquier diferencia es un error.
 Al cambiar FFmpeg, cambiar también el código fuente que se publica con cada versión
 (FFMPEG_* y X264_COMMIT en .github/workflows/build.yml) y licenses/LEEME.md.
 #>
@@ -23,9 +23,9 @@ $ErrorActionPreference = 'Stop'
 # Sin la barra de progreso, Invoke-WebRequest descarga mucho más rápido.
 $ProgressPreference = 'SilentlyContinue'
 
-$YtDlp = @{ Version = '2026.12.06'; Sha256 = '' }
-$Deno = @{ Version = '2.9.8'; Sha256 = '' }
-$FFmpeg = @{ Version = '9.0.2'; Sha256 = '' }
+$YtDlp = @{ Version = '2026.12.06'; Sha256 = 'ac8abef21e2c2a6a341cff7969b05497aad40390b22beb5ab1bd1cdcf8792df5' }
+$Deno = @{ Version = '2.9.8'; Sha256 = 'cba84b26e0df5ae7f74fc66b86a95b866872a86292ebd84fa1e959927edd93bf' }
+$FFmpeg = @{ Version = '9.0.2'; Sha256 = '60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba' }
 
 $Destino = [IO.Path]::GetFullPath($Destino, (Get-Location).Path)
 $Herramientas = Join-Path $Destino 'herramientas'
@@ -37,7 +37,8 @@ function Huella([string] $Archivo) {
     (Get-FileHash -Algorithm SHA256 $Archivo).Hash.ToLower()
 }
 
-# La huella que publica el proyecto en una lista de sumas («<huella>  <archivo>»).
+# La huella que publica el proyecto: una lista de sumas («<huella>  <archivo>»), una huella
+# sola, o la salida de Get-FileHash (Deno), con la ruta del archivo en la misma línea.
 function Publicada([string] $Url, [string] $Nombre) {
     try {
         $texto = (Invoke-WebRequest -UseBasicParsing $Url).Content
@@ -45,11 +46,19 @@ function Publicada([string] $Url, [string] $Nombre) {
     } catch {
         return $null
     }
-    foreach ($linea in ($texto -split "`r?`n")) {
-        $partes = $linea.Trim() -split '\s+', 2
-        if ($partes.Count -eq 1 -and $partes[0] -match '^[0-9a-fA-F]{64}$') { return $partes[0].ToLower() }
-        if ($partes.Count -eq 2 -and $partes[1].TrimStart('*') -eq $Nombre) { return $partes[0].ToLower() }
+    $lineas = @($texto -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    foreach ($linea in $lineas) {
+        if ($linea -match '^[0-9a-fA-F]{64}$') { return $linea.ToLower() }
+        $partes = $linea -split '\s+'
+        $archivo = ($partes[-1].TrimStart('*') -split '[\\/]')[-1]
+        if ($partes.Count -ge 2 -and $archivo -eq $Nombre) {
+            $huella = $partes | Where-Object { $_ -match '^[0-9a-fA-F]{64}$' } | Select-Object -First 1
+            if ($huella) { return $huella.ToLower() }
+        }
     }
+    # Get-FileHash en forma de lista: la huella y la ruta en líneas distintas.
+    $huellas = @([regex]::Matches($texto, '\b[0-9a-fA-F]{64}\b') | ForEach-Object { $_.Value.ToLower() } | Select-Object -Unique)
+    if ($huellas.Count -eq 1 -and $texto.Contains($Nombre)) { return $huellas[0] }
     return $null
 }
 
@@ -59,16 +68,17 @@ function Descargar([string] $Url, [string] $Nombre, [string] $Fijada, [string] $
     Write-Host "Descargando $Nombre…"
     Invoke-WebRequest -UseBasicParsing $Url -OutFile $archivo
     $huella = Huella $archivo
-    if ($Fijada) {
-        if ($huella -ne $Fijada) { throw "La huella de $Nombre no coincide: $huella (se esperaba $Fijada)" }
-        return $archivo
-    }
+    if ($Fijada -and $huella -ne $Fijada) { throw "La huella de $Nombre no coincide: $huella (se esperaba $Fijada)" }
     $publicada = if ($Sumas) { Publicada $Sumas $Nombre } else { $null }
     if ($publicada -and $publicada -ne $huella) {
         throw "La huella de $Nombre no coincide con la que publica su proyecto: $huella (publicada: $publicada)"
     }
-    $origen = if ($publicada) { 'comprobada con la publicada' } else { 'sin huella publicada con la que comprobarla' }
-    Write-Host "::warning::Huella de $Nombre sin fijar ($origen): $huella"
+    $origen = if ($publicada) { 'coincide con la publicada' } else { 'sin huella publicada con la que compararla' }
+    if ($Fijada) {
+        Write-Host "Huella de $Nombre fijada ($origen)"
+    } else {
+        Write-Host "::warning::Huella de $Nombre sin fijar ($origen): $huella"
+    }
     return $archivo
 }
 
