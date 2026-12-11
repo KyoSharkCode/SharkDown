@@ -77,7 +77,7 @@ cambios grandes.
 - Abrir la ventana sin internet: una carpeta con `examples/mock_ytdlp` copiado como
   `yt-dlp` (y `deno`, `ffmpeg`, `ffprobe` con cualquier contenido), y
   `SHARKDOWN_HERRAMIENTAS=<carpeta> SHARKDOWN_DATOS=<otra> cargo run`. Enlaces del simulado:
-  `…/watch?v=1`, `…/slow`, `…/pause` (con `SHARKDOWN_MOCK_PAUSA_MS`), `…/fail`,
+  `…/watch?v=1`, `…/shorts/1` (vertical), `…/slow`, `…/pause` (con `SHARKDOWN_MOCK_PAUSA_MS`), `…/fail`,
   `…/playlist?list=1`.
 - cargo clippy --all-targets
 - Comprobar que compila para Windows desde Linux:

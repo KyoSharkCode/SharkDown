@@ -11,7 +11,7 @@ use sharkdown::downloads::{self, Downloads};
 use sharkdown::i18n::{self, tr, trf};
 use sharkdown::info::Info;
 use sharkdown::job::{Job, Phase, Status};
-use sharkdown::request::{self, AudioFormat, Container, Mode, Quality, Request, HEIGHTS};
+use sharkdown::request::{self, AudioFormat, Container, Mode, Quality, Request, RESOLUTIONS};
 use sharkdown::settings::{self, LanguageChoice, Settings, MAX_SIMULTANEOUS};
 use sharkdown::net::Http;
 use sharkdown::tools::{self, Missing, Tools};
@@ -231,8 +231,8 @@ impl SharkDownApp {
         match info {
             Info::Playlist { .. } => self.playlist = true,
             Info::Video { .. } => {
-                if let Quality::UpTo(height) = self.quality {
-                    if !self.heights().contains(&height) {
+                if let Quality::UpTo(resolution) = self.quality {
+                    if !self.resolutions().contains(&resolution) {
                         self.quality = Quality::Best;
                     }
                 }
@@ -241,12 +241,12 @@ impl SharkDownApp {
     }
 
     /// The qualities to offer: the ones the video reaches, or all while it is not known.
-    fn heights(&self) -> Vec<u32> {
+    fn resolutions(&self) -> Vec<u32> {
         let max = match &self.lookup {
-            Lookup::Ready(Info::Video { heights, .. }) => heights.first().copied(),
+            Lookup::Ready(Info::Video { resolutions, .. }) => resolutions.first().copied(),
             _ => None,
         };
-        HEIGHTS.iter().copied().filter(|height| max.is_none_or(|max| *height <= max + 8)).collect()
+        RESOLUTIONS.iter().copied().filter(|resolution| max.is_none_or(|max| *resolution <= max + 8)).collect()
     }
 
     fn shows_playlist_switch(&self) -> bool {
@@ -506,15 +506,15 @@ impl SharkDownApp {
         let mut meta = channel;
         let mut chips: Vec<(String, Color32)> = Vec::new();
         match info {
-            Info::Video { duration, heights, live, .. } => {
+            Info::Video { duration, resolutions, live, .. } => {
                 if let Some(duration) = duration {
                     if !meta.is_empty() {
                         meta += " · ";
                     }
                     meta += &clock(*duration);
                 }
-                if let Some(height) = heights.first() {
-                    chips.push((trf("Hasta {}p", "Up to {}p", &[&height.to_string()]), theme::ACENTO));
+                if let Some(resolution) = resolutions.first() {
+                    chips.push((trf("Hasta {}p", "Up to {}p", &[&resolution.to_string()]), theme::ACENTO));
                 }
                 if *live {
                     chips.push((tr("En directo", "Live").into(), theme::ERROR));
@@ -542,14 +542,14 @@ impl SharkDownApp {
     }
 
     fn video_options(&mut self, ui: &mut Ui) {
-        let heights = self.heights();
+        let resolutions = self.resolutions();
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 ui.label(small(tr("Calidad", "Quality"), theme::TEXTO_SECUNDARIO));
                 egui::ComboBox::from_id_salt("calidad").width(200.0).selected_text(quality_name(self.quality)).show_ui(ui, |ui| {
                     ui.selectable_value(&mut self.quality, Quality::Best, quality_name(Quality::Best));
-                    for height in &heights {
-                        let quality = Quality::UpTo(*height);
+                    for resolution in &resolutions {
+                        let quality = Quality::UpTo(*resolution);
                         ui.selectable_value(&mut self.quality, quality, quality_name(quality));
                     }
                 });
@@ -575,7 +575,7 @@ impl SharkDownApp {
         });
         let high = match self.quality {
             Quality::Best => true,
-            Quality::UpTo(height) => height > 1080,
+            Quality::UpTo(resolution) => resolution > 1080,
         };
         if high && !self.h264 && self.container == Container::Mp4 {
             let hint = tr(
@@ -1097,7 +1097,7 @@ fn quality_name(quality: Quality) -> String {
         Quality::UpTo(1440) => "1440p (2K)".into(),
         Quality::UpTo(1080) => "1080p (Full HD)".into(),
         Quality::UpTo(720) => "720p (HD)".into(),
-        Quality::UpTo(height) => format!("{height}p"),
+        Quality::UpTo(resolution) => format!("{resolution}p"),
     }
 }
 

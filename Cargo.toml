@@ -1,6 +1,6 @@
 [package]
 name = "sharkdown"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Descarga video y audio desde un enlace"
 license = "GPL-3.0-only"
