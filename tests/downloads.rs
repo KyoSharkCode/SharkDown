@@ -54,9 +54,11 @@ fn wait_for(downloads: &Downloads, id: u64, what: impl Fn(&Job) -> bool) -> Job 
 
 #[test]
 fn reads_the_information_of_a_link() {
-    let Info::Video { title, heights, .. } = downloads::fetch_info(&tools(), "https://example.com/watch?v=1", false).unwrap() else { panic!() };
+    let Info::Video { title, resolutions, .. } = downloads::fetch_info(&tools(), "https://example.com/watch?v=1", false).unwrap() else { panic!() };
     assert_eq!(title, "Tráiler de prueba ñ");
-    assert_eq!(heights, [2160, 1080, 720]);
+    assert_eq!(resolutions, [2160, 1080, 720]);
+    let Info::Video { resolutions, .. } = downloads::fetch_info(&tools(), "https://example.com/shorts/1", false).unwrap() else { panic!() };
+    assert_eq!(resolutions, [1080, 720, 480]);
     let Info::Playlist { count, .. } = downloads::fetch_info(&tools(), "https://example.com/playlist?list=1", true).unwrap() else { panic!() };
     assert_eq!(count, 3);
     let error = downloads::fetch_info(&tools(), "https://example.com/fail", false).unwrap_err();

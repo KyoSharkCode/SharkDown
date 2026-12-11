@@ -12,8 +12,9 @@ pub enum Info {
         /// Seconds.
         duration: Option<f64>,
         thumbnail: Option<String>,
-        /// Heights the video is offered in, highest first.
-        heights: Vec<u32>,
+        /// Resolutions the video is offered in, highest first, measured on the short side
+        /// as sites name them: 1920×1080 and 1080×1920 (a vertical video) are both 1080.
+        resolutions: Vec<u32>,
         live: bool,
     },
     Playlist {
@@ -31,6 +32,17 @@ fn text(value: &Value, keys: &[&str]) -> String {
 /// Only images served over HTTPS are shown.
 fn image(url: Option<&str>) -> Option<String> {
     url.filter(|url| url.starts_with("https://")).map(String::from)
+}
+
+/// The resolution of a format: its short side, the way yt-dlp's `res` measures it.
+fn resolution(format: &Value) -> Option<u32> {
+    let side = |key: &str| format.get(key).and_then(Value::as_u64).filter(|side| *side > 0);
+    let short = match (side("width"), side("height")) {
+        (Some(width), Some(height)) => width.min(height),
+        (None, Some(side)) | (Some(side), None) => side,
+        (None, None) => return None,
+    };
+    u32::try_from(short).ok()
 }
 
 /// Reads the JSON yt-dlp prints with `--dump-single-json`.
@@ -53,26 +65,26 @@ pub fn parse(json: &str) -> Result<Info, String> {
             thumbnail: image(thumbnail),
         });
     }
-    let mut heights: Vec<u32> = value
+    let mut resolutions: Vec<u32> = value
         .get("formats")
         .and_then(Value::as_array)
         .map(|formats| {
             formats
                 .iter()
-                .filter(|f| f.get("vcodec").and_then(Value::as_str).is_some_and(|codec| codec != "none"))
-                .filter_map(|f| f.get("height").and_then(Value::as_u64))
-                .filter_map(|h| u32::try_from(h).ok())
+                // A format with video, or one whose codec the site does not say.
+                .filter(|f| f.get("vcodec").and_then(Value::as_str) != Some("none"))
+                .filter_map(resolution)
                 .collect()
         })
         .unwrap_or_default();
-    heights.sort_unstable_by(|a, b| b.cmp(a));
-    heights.dedup();
+    resolutions.sort_unstable_by(|a, b| b.cmp(a));
+    resolutions.dedup();
     Ok(Info::Video {
         title: text(&value, &["title"]),
         channel: text(&value, &["uploader", "channel"]),
         duration: value.get("duration").and_then(Value::as_f64).filter(|d| *d > 0.0),
         thumbnail: image(value.get("thumbnail").and_then(Value::as_str)),
-        heights,
+        resolutions,
         live: value.get("is_live").and_then(Value::as_bool).unwrap_or(false),
     })
 }
@@ -92,10 +104,19 @@ mod tests {
                 channel: "Canal Demo".into(),
                 duration: Some(125.0),
                 thumbnail: Some("https://i.example/t.jpg".into()),
-                heights: vec![2160, 1080, 720],
+                resolutions: vec![2160, 1080, 720],
                 live: false,
             }
         );
+    }
+
+    #[test]
+    fn vertical_videos_are_measured_on_their_short_side() {
+        // A short: 1080×1920 is 1080p, not 1920p.
+        let json = r#"{"title":"Short","formats":[{"vcodec":"avc1","width":1080,"height":1920},{"vcodec":"vp09","width":720,"height":1280},
+            {"vcodec":"avc1","width":480,"height":854},{"vcodec":"none","width":0,"height":0},{"width":1920,"height":1080},{"height":360}]}"#;
+        let Info::Video { resolutions, .. } = parse(json).unwrap() else { panic!("not a video") };
+        assert_eq!(resolutions, vec![1080, 720, 480, 360]);
     }
 
     #[test]

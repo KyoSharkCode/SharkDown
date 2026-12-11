@@ -29,7 +29,12 @@ fn main() {
         if url.contains("slow") {
             std::thread::sleep(Duration::from_secs(30));
         }
-        if url.contains("playlist") {
+        if url.contains("shorts") {
+            // A vertical video: 1080×1920 is 1080p.
+            println!(
+                r#"{{"title":"Short de prueba","uploader":"Canal Demo","duration":30,"formats":[{{"vcodec":"avc1","width":1080,"height":1920}},{{"vcodec":"avc1","width":720,"height":1280}},{{"vcodec":"vp09","width":480,"height":854}},{{"vcodec":"none"}}]}}"#
+            );
+        } else if url.contains("playlist") {
             println!(r#"{{"_type":"playlist","title":"Lista de prueba","uploader":"Kyo","entries":[{{"thumbnails":[{{"url":"https://example.invalid/a.jpg"}}]}},{{}},{{}}]}}"#);
         } else {
             println!(

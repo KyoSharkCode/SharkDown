@@ -13,8 +13,8 @@ o en [Releases](https://github.com/KyoSharkCode/SharkDown/releases).
 
 - **Pega un enlace y listo.** Antes de descargar ves la miniatura, el título, la duración
   y las calidades disponibles. Funciona con YouTube y con muchos otros sitios de video.
-- **Video o solo audio.** Video hasta 4K (o la calidad que elijas) en MP4 o MKV, o solo
-  el audio en MP3, M4A, WAV u OPUS.
+- **Video o solo audio.** Video hasta 4K (o la calidad que elijas) en MP4 o MKV, en
+  horizontal o en vertical, o solo el audio en MP3, M4A, WAV u OPUS.
 - **Listo para tu editor.** Conversión opcional a MP4 H.264 para los editores que no
   abren VP9 o AV1 (lo que sirven los sitios por encima de 1080p).
 - **Solo el fragmento que necesitas.** Indica desde y hasta qué minuto y se descarga

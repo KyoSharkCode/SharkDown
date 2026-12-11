@@ -10,8 +10,9 @@ use crate::clip::Clip;
 use crate::i18n::tr;
 use crate::tools::Tools;
 
-/// Heights the quality menu offers, highest first.
-pub const HEIGHTS: [u32; 6] = [2160, 1440, 1080, 720, 480, 360];
+/// Resolutions the quality menu offers, highest first. A resolution is the short side of
+/// the picture, as sites name it: 1080 is 1920×1080 and also a vertical 1080×1920.
+pub const RESOLUTIONS: [u32; 6] = [2160, 1440, 1080, 720, 480, 360];
 
 /// Prefixes of the lines SharkDown asks yt-dlp to print (see [`crate::progress`]).
 pub const PROGRESS_TAG: &str = "SDP|";
@@ -22,7 +23,7 @@ pub const FILE_TAG: &str = "SDFILE|";
 pub enum Quality {
     /// The best the site offers.
     Best,
-    /// The best up to this height (one of [`HEIGHTS`]).
+    /// The best up to this resolution (one of [`RESOLUTIONS`]).
     UpTo(u32),
 }
 
@@ -83,8 +84,8 @@ impl Request {
         if !is_web_link(url) {
             return Err(tr("Pega un enlace que empiece por http:// o https://", "Paste a link that starts with http:// or https://").into());
         }
-        if let Mode::Video { quality: Quality::UpTo(height), .. } = mode {
-            if !HEIGHTS.contains(&height) {
+        if let Mode::Video { quality: Quality::UpTo(resolution), .. } = mode {
+            if !RESOLUTIONS.contains(&resolution) {
                 return Err(tr("Esa calidad no existe.", "That quality does not exist.").into());
             }
         }
@@ -98,7 +99,7 @@ impl Request {
             Mode::Video { quality, container, h264 } => {
                 let quality = match quality {
                     Quality::Best => tr("Mejor", "Best").to_string(),
-                    Quality::UpTo(height) => format!("{height}p"),
+                    Quality::UpTo(resolution) => format!("{resolution}p"),
                 };
                 let format = match (h264, container) {
                     (true, _) => "MP4 H.264",
@@ -204,11 +205,15 @@ pub fn download_args(request: &Request, tools: &Tools, folder: &Path) -> Vec<Str
             push(&["--embed-metadata"]);
         }
         Mode::Video { quality, container, h264 } => {
-            let selector = match quality {
-                Quality::Best => "bv*+ba/b".to_string(),
-                Quality::UpTo(h) => format!("bv*[height<={h}]+ba/b[height<={h}]/bv*+ba/b"),
+            // The quality is a preference in the sort, not a filter: yt-dlp's `res` is the
+            // short side, so a vertical video at 1080×1920 counts as 1080p (filtering on
+            // height would take its 480×854 version), and a video that only exists above
+            // the chosen quality still downloads, at the closest one.
+            let resolution = match quality {
+                Quality::Best => "res".to_string(),
+                Quality::UpTo(resolution) => format!("res:{resolution}"),
             };
-            push(&["-f", &selector]);
+            push(&["-f", "bv*+ba/b"]);
             if h264 {
                 // Joined as MKV, then converted to MP4 with H.264 and AAC.
                 push(&[
@@ -218,11 +223,13 @@ pub fn download_args(request: &Request, tools: &Tools, folder: &Path) -> Vec<Str
                     "mp4",
                     "--postprocessor-args",
                     "VideoConvertor:-c:v libx264 -crf 18 -preset veryfast -pix_fmt yuv420p -c:a aac -b:a 192k",
+                    "-S",
+                    &resolution,
                 ]);
             } else if container == Container::Mkv {
-                push(&["--merge-output-format", "mkv"]);
+                push(&["-S", &resolution, "--merge-output-format", "mkv"]);
             } else {
-                push(&["-S", "res,vcodec:h264,acodec:aac", "--merge-output-format", "mp4"]);
+                push(&["-S", &format!("{resolution},vcodec:h264,acodec:aac"), "--merge-output-format", "mp4"]);
             }
         }
     }
@@ -307,11 +314,19 @@ mod tests {
 
     #[test]
     fn quality_filter_and_formats() {
+        // The quality goes in the sort, measured on the short side (vertical videos too).
         let a = args(&Request::new("https://e.com/v", video(Quality::UpTo(1080)), false, None).unwrap());
-        assert!(has(&a, ["-f", "bv*[height<=1080]+ba/b[height<=1080]/bv*+ba/b"]));
+        assert!(has(&a, ["-f", "bv*+ba/b"]));
+        assert!(has(&a, ["-S", "res:1080,vcodec:h264,acodec:aac"]));
         assert!(has(&a, ["--merge-output-format", "mp4"]));
-        let mkv = Mode::Video { quality: Quality::Best, container: Container::Mkv, h264: false };
-        assert!(has(&args(&Request::new("https://e.com/v", mkv, false, None).unwrap()), ["--merge-output-format", "mkv"]));
+        assert!(!a.iter().any(|arg| arg.contains("height")));
+        let best = args(&Request::new("https://e.com/v", video(Quality::Best), false, None).unwrap());
+        assert!(has(&best, ["-S", "res,vcodec:h264,acodec:aac"]));
+        let mkv = Mode::Video { quality: Quality::UpTo(720), container: Container::Mkv, h264: false };
+        let a = args(&Request::new("https://e.com/v", mkv, false, None).unwrap());
+        assert!(has(&a, ["-S", "res:720"]) && has(&a, ["--merge-output-format", "mkv"]));
+        let h264 = Mode::Video { quality: Quality::UpTo(1440), container: Container::Mp4, h264: true };
+        assert!(has(&args(&Request::new("https://e.com/v", h264, false, None).unwrap()), ["-S", "res:1440"]));
         assert!(Request::new("https://e.com/v", video(Quality::UpTo(999)), false, None).is_err());
     }
 
