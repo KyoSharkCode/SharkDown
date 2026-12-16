@@ -1,6 +1,7 @@
 //! The window: the link and its options on top, the list of downloads below,
 //! and the settings behind the cog.
 
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -94,6 +95,9 @@ pub struct SharkDownApp {
     /// Asking whether to close while downloads are running.
     confirm_close: bool,
     closing: bool,
+    /// Downloads that were running in the last frame: when they all end, the taskbar
+    /// button flashes if the window is not in front.
+    was_active: usize,
 }
 
 impl SharkDownApp {
@@ -127,6 +131,7 @@ impl SharkDownApp {
 
         let signals = Arc::new(Signals::default());
         instance.listen(signals.clone(), ctx.clone());
+        let options = settings.options;
 
         SharkDownApp {
             settings,
@@ -144,16 +149,17 @@ impl SharkDownApp {
             lookup: Lookup::Empty,
             generation: 0,
             inbox: Arc::default(),
-            audio: false,
-            quality: Quality::Best,
-            container: Container::Mp4,
-            h264: false,
-            audio_format: AudioFormat::Mp3,
+            audio: options.audio,
+            quality: options.quality,
+            container: options.container,
+            h264: options.h264,
+            audio_format: options.audio_format,
             clip_start: String::new(),
             clip_end: String::new(),
             playlist: false,
             confirm_close: false,
             closing: false,
+            was_active: 0,
         }
     }
 
@@ -172,6 +178,28 @@ impl SharkDownApp {
         let Some(folder) = shell::pick_folder(&self.settings.folder, title) else { return };
         if let Some(folder) = settings::valid_folder(&folder) {
             self.settings.folder = folder;
+            self.save_settings();
+        }
+    }
+
+    fn use_folder(&mut self, folder: PathBuf) {
+        if self.settings.folder != folder {
+            self.settings.folder = folder;
+            self.save_settings();
+        }
+    }
+
+    /// The options on screen, kept so SharkDown opens with them next time.
+    fn remember_options(&mut self) {
+        let options = settings::Options {
+            audio: self.audio,
+            quality: self.quality,
+            container: self.container,
+            h264: self.h264,
+            audio_format: self.audio_format,
+        };
+        if options != self.settings.options {
+            self.settings.options = options;
             self.save_settings();
         }
     }
@@ -225,18 +253,19 @@ impl SharkDownApp {
         }
     }
 
-    /// The options follow what the link holds: a list turns the playlist switch on,
-    /// and a quality the video does not have goes back to the best one.
+    /// The options follow what the link holds: a list turns the playlist switch on.
     fn adapt_to(&mut self, info: &Info) {
-        match info {
-            Info::Playlist { .. } => self.playlist = true,
-            Info::Video { .. } => {
-                if let Quality::UpTo(resolution) = self.quality {
-                    if !self.resolutions().contains(&resolution) {
-                        self.quality = Quality::Best;
-                    }
-                }
-            }
+        if let Info::Playlist { .. } = info {
+            self.playlist = true;
+        }
+    }
+
+    /// The quality to download: the preferred one, or the best when the video does not
+    /// have it (the preference stays for the next link).
+    fn chosen_quality(&self) -> Quality {
+        match self.quality {
+            Quality::UpTo(resolution) if !self.resolutions().contains(&resolution) => Quality::Best,
+            quality => quality,
         }
     }
 
@@ -259,7 +288,7 @@ impl SharkDownApp {
             Mode::Audio(self.audio_format)
         } else {
             let container = if self.h264 { Container::Mp4 } else { self.container };
-            Mode::Video { quality: self.quality, container, h264: self.h264 }
+            Mode::Video { quality: self.chosen_quality(), container, h264: self.h264 }
         }
     }
 
@@ -543,14 +572,15 @@ impl SharkDownApp {
 
     fn video_options(&mut self, ui: &mut Ui) {
         let resolutions = self.resolutions();
+        let mut quality = self.chosen_quality();
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 ui.label(small(tr("Calidad", "Quality"), theme::TEXTO_SECUNDARIO));
-                egui::ComboBox::from_id_salt("calidad").width(200.0).selected_text(quality_name(self.quality)).show_ui(ui, |ui| {
-                    ui.selectable_value(&mut self.quality, Quality::Best, quality_name(Quality::Best));
+                egui::ComboBox::from_id_salt("calidad").width(200.0).selected_text(quality_name(quality)).show_ui(ui, |ui| {
+                    ui.selectable_value(&mut quality, Quality::Best, quality_name(Quality::Best));
                     for resolution in &resolutions {
-                        let quality = Quality::UpTo(*resolution);
-                        ui.selectable_value(&mut self.quality, quality, quality_name(quality));
+                        let option = Quality::UpTo(*resolution);
+                        ui.selectable_value(&mut quality, option, quality_name(option));
                     }
                 });
             });
@@ -573,7 +603,10 @@ impl SharkDownApp {
             ui.label(tr("Convertir a H.264 para editores", "Convert to H.264 for video editors"));
             ui.label(small(tr("más lento; para editores que no abren 1440p o 4K", "slower; for editors that cannot open 1440p or 4K"), theme::TEXTO_SECUNDARIO));
         });
-        let high = match self.quality {
+        if quality != self.chosen_quality() {
+            self.quality = quality;
+        }
+        let high = match quality {
             Quality::Best => true,
             Quality::UpTo(resolution) => resolution > 1080,
         };
@@ -640,7 +673,8 @@ impl SharkDownApp {
         });
     }
 
-    /// The download folder with its buttons, laid out right to left.
+    /// The download folder with its buttons, laid out right to left. With saved
+    /// folders, the folder is a list to switch between them.
     fn folder_row(&mut self, ui: &mut Ui) {
         if widgets::button(ui, tr("Abrir", "Open"), ButtonKind::Plain, true).clicked() {
             let _ = std::fs::create_dir_all(&self.settings.folder);
@@ -649,10 +683,53 @@ impl SharkDownApp {
         if widgets::button(ui, tr("Cambiar", "Change"), ButtonKind::Plain, true).clicked() {
             self.change_folder();
         }
-        let folder = self.settings.folder.display().to_string();
+        let current = self.settings.folder.clone();
+        if self.settings.saved_folders.contains(&current) {
+            let hint = tr("Quitar esta carpeta de tus carpetas guardadas", "Remove this folder from your saved folders");
+            if widgets::button(ui, tr("Quitar", "Remove"), ButtonKind::Plain, true).on_hover_text(hint).clicked() {
+                self.settings.forget_folder(&current);
+                self.save_settings();
+            }
+        } else {
+            let room = self.settings.saved_folders.len() < settings::MAX_SAVED_FOLDERS;
+            let hint = if room {
+                tr("Guárdala para elegirla de la lista la próxima vez", "Keep it to pick it from the list next time")
+            } else {
+                tr("Ya tienes 10 carpetas guardadas: quita alguna primero", "You already have 10 saved folders: remove one first")
+            };
+            if widgets::button(ui, tr("Guardar", "Save"), ButtonKind::Plain, room).on_hover_text(hint).clicked() {
+                self.settings.save_folder(&current);
+                self.save_settings();
+            }
+        }
+        let text = current.display().to_string();
         let size = vec2(ui.available_width(), 32.0);
         ui.allocate_ui_with_layout(size, Layout::left_to_right(Align::Center), |ui| {
-            ui.add(egui::Label::new(RichText::new(&folder).color(theme::TEXTO)).truncate()).on_hover_text(&folder);
+            if self.settings.saved_folders.is_empty() {
+                ui.add(egui::Label::new(RichText::new(&text).color(theme::TEXTO)).truncate()).on_hover_text(&text);
+                return;
+            }
+            let mut chosen = None;
+            egui::ComboBox::from_id_salt("carpetas")
+                .width(ui.available_width())
+                .truncate()
+                .selected_text(RichText::new(&text).color(theme::TEXTO))
+                .show_ui(ui, |ui| {
+                    let mut folders = self.settings.saved_folders.clone();
+                    if !folders.contains(&current) {
+                        folders.insert(0, current.clone());
+                    }
+                    for folder in folders {
+                        if ui.selectable_label(folder == current, folder.display().to_string()).clicked() {
+                            chosen = Some(folder);
+                        }
+                    }
+                })
+                .response
+                .on_hover_text(&text);
+            if let Some(folder) = chosen {
+                self.use_folder(folder);
+            }
         });
     }
 
@@ -781,6 +858,37 @@ impl SharkDownApp {
 
     // ---- Settings ----
 
+    /// The saved folders, each with its button to remove it.
+    fn saved_folders(&mut self, ui: &mut Ui) {
+        if self.settings.saved_folders.is_empty() {
+            let text = tr(
+                "¿Guardas tus descargas en varias carpetas? Pulsa «Guardar» junto a cada una y cámbiala desde la lista, sin buscarla cada vez.",
+                "Do you keep your downloads in several folders? Click «Save» next to each one and switch from the list, without looking for it every time.",
+            );
+            ui.add(egui::Label::new(small(text, theme::TEXTO_SECUNDARIO)).wrap());
+            return;
+        }
+        ui.label(small(tr("Carpetas guardadas", "Saved folders"), theme::TEXTO_SECUNDARIO));
+        let mut forget = None;
+        for folder in &self.settings.saved_folders {
+            ui.horizontal(|ui| {
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if widgets::text_button(ui, tr("Quitar", "Remove"), theme::ACENTO).clicked() {
+                        forget = Some(folder.clone());
+                    }
+                    let text = folder.display().to_string();
+                    ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                        ui.add(egui::Label::new(RichText::new(&text).color(theme::TEXTO)).truncate()).on_hover_text(&text);
+                    });
+                });
+            });
+        }
+        if let Some(folder) = forget {
+            self.settings.forget_folder(&folder);
+            self.save_settings();
+        }
+    }
+
     fn settings_page(&mut self, ui: &mut Ui) {
         egui::ScrollArea::vertical().id_salt("ajustes").auto_shrink([false, false]).show(ui, |ui| {
             ui.set_width(ui.available_width() - 8.0);
@@ -817,6 +925,8 @@ impl SharkDownApp {
                 ui.horizontal(|ui| {
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| self.folder_row(ui));
                 });
+                ui.add_space(6.0);
+                self.saved_folders(ui);
             });
             ui.add_space(10.0);
 
@@ -985,6 +1095,12 @@ impl eframe::App for SharkDownApp {
         self.thumbnails.receive();
         self.update_lookup(ctx);
         self.paste_anywhere(ctx);
+        // All downloads ended while the window was behind others: flash its button.
+        let active = self.downloads.active();
+        if self.was_active > 0 && active == 0 && !ctx.input(|input| input.viewport().focused.unwrap_or(true)) {
+            ctx.send_viewport_cmd(ViewportCommand::RequestUserAttention(egui::UserAttentionType::Informational));
+        }
+        self.was_active = active;
     }
 
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
@@ -1005,6 +1121,7 @@ impl eframe::App for SharkDownApp {
                 Page::Settings => self.settings_page(ui),
             });
         self.close_dialog(ui.ctx());
+        self.remember_options();
 
         // Bars, pauses and spinners keep moving while something is going on.
         let moving = jobs.iter().any(|job| !job.status.finished() && bar(job).0.is_none());

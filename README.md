@@ -14,7 +14,9 @@ o en [Releases](https://github.com/KyoSharkCode/SharkDown/releases).
 - **Pega un enlace y listo.** Antes de descargar ves la miniatura, el título, la duración
   y las calidades disponibles. Funciona con YouTube y con muchos otros sitios de video.
 - **Video o solo audio.** Video hasta 4K (o la calidad que elijas) en MP4 o MKV, en
-  horizontal o en vertical, o solo el audio en MP3, M4A, WAV u OPUS.
+  horizontal o en vertical, o solo el audio en MP3, M4A, WAV u OPUS. El audio lleva su
+  portada (cuadrada) y sus datos: título, artista, fecha y, en las listas, álbum y número
+  de pista. El video lleva su miniatura.
 - **Listo para tu editor.** Conversión opcional a MP4 H.264 para los editores que no
   abren VP9 o AV1 (lo que sirven los sitios por encima de 1080p).
 - **Solo el fragmento que necesitas.** Indica desde y hasta qué minuto y se descarga
@@ -22,6 +24,9 @@ o en [Releases](https://github.com/KyoSharkCode/SharkDown/releases).
 - **Listas de reproducción y cola.** Hasta 3 descargas a la vez (2 por defecto), con
   cancelar y reintentar. En las listas hace pausas breves entre video y video para no
   saturar al sitio; si una pausa pasa de 30 segundos, te avisa.
+- **A tu manera.** Recuerda las opciones que usaste la última vez y guarda tus carpetas
+  de descarga para cambiar entre ellas con un clic. Cuando terminan las descargas, su
+  botón en la barra de tareas parpadea si estabas en otra ventana.
 - **Funciona nada más instalar.** El instalador trae todo lo necesario y el motor de
   descargas se mantiene al día solo.
 - **En español y en inglés.** Por defecto, el idioma de Windows; se cambia en Ajustes.

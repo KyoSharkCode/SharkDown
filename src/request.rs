@@ -159,6 +159,17 @@ pub fn info_args(url: &str, playlist: bool, tools: &Tools) -> Vec<String> {
     args
 }
 
+/// The thumbnail as a square cover for audio files, cut from its centre like an album
+/// cover. A thumbnail is converted (and so cut) unless it is already in the target
+/// format: JPG ones become PNG and the rest JPG, so every one goes through the cut.
+const COVER_ARGS: [&str; 5] = [
+    "--embed-thumbnail",
+    "--convert-thumbnails",
+    "jpg>png/jpg",
+    "--postprocessor-args",
+    "ThumbnailsConvertor+FFmpeg_o:-vf crop=\"'if(gt(ih,iw),iw,ih)':'if(gt(iw,ih),ih,iw)'\"",
+];
+
 /// Arguments to download `request` into `folder`.
 pub fn download_args(request: &Request, tools: &Tools, folder: &Path) -> Vec<String> {
     let mut args = common_args(tools);
@@ -203,6 +214,21 @@ pub fn download_args(request: &Request, tools: &Tools, folder: &Path) -> Vec<Str
                 push(&["--audio-quality", "0"]);
             }
             push(&["--embed-metadata"]);
+            if request.playlist {
+                // In a list, the album is the list (unless the site names one) and the
+                // track number is the position in it. Only for lists: a single video has
+                // no list, and these would read «NA».
+                push(&[
+                    "--parse-metadata",
+                    "%(album,playlist_title)s:%(album)s",
+                    "--parse-metadata",
+                    "%(track_number,playlist_index)s:%(track_number)s",
+                ]);
+            }
+            // WAV cannot hold a picture.
+            if format != AudioFormat::Wav {
+                push(&COVER_ARGS);
+            }
         }
         Mode::Video { quality, container, h264 } => {
             // The quality is a preference in the sort, not a filter: yt-dlp's `res` is the
@@ -213,7 +239,8 @@ pub fn download_args(request: &Request, tools: &Tools, folder: &Path) -> Vec<Str
                 Quality::Best => "res".to_string(),
                 Quality::UpTo(resolution) => format!("res:{resolution}"),
             };
-            push(&["-f", "bv*+ba/b"]);
+            // The whole thumbnail goes in as the picture of the video.
+            push(&["-f", "bv*+ba/b", "--embed-metadata", "--embed-thumbnail"]);
             if h264 {
                 // Joined as MKV, then converted to MP4 with H.264 and AAC.
                 push(&[
@@ -338,6 +365,26 @@ mod tests {
         assert!(has(&a, ["--recode-video", "mp4"]));
         assert!(has(&a, ["--download-sections", "*0:10-0:20"]));
         assert!(a.contains(&"--force-keyframes-at-cuts".to_string()));
+    }
+
+    #[test]
+    fn audio_gets_a_square_cover_and_lists_fill_album_and_track() {
+        let mp3 = args(&Request::new("https://e.com/v", Mode::Audio(AudioFormat::Mp3), false, None).unwrap());
+        assert!(mp3.contains(&"--embed-thumbnail".to_string()) && has(&mp3, ["--convert-thumbnails", "jpg>png/jpg"]));
+        assert!(mp3.iter().any(|arg| arg.starts_with("ThumbnailsConvertor+FFmpeg_o:-vf crop=")));
+        assert!(!mp3.contains(&"--parse-metadata".to_string()), "a single video has no album from a list");
+        let wav = args(&Request::new("https://e.com/v", Mode::Audio(AudioFormat::Wav), false, None).unwrap());
+        assert!(!wav.contains(&"--embed-thumbnail".to_string()));
+        let list = args(&Request::new("https://e.com/l", Mode::Audio(AudioFormat::Opus), true, None).unwrap());
+        assert!(has(&list, ["--parse-metadata", "%(album,playlist_title)s:%(album)s"]));
+        assert!(has(&list, ["--parse-metadata", "%(track_number,playlist_index)s:%(track_number)s"]));
+    }
+
+    #[test]
+    fn video_keeps_the_whole_thumbnail() {
+        let video = args(&Request::new("https://e.com/v", video(Quality::Best), false, None).unwrap());
+        assert!(video.contains(&"--embed-thumbnail".to_string()) && video.contains(&"--embed-metadata".to_string()));
+        assert!(!video.contains(&"--convert-thumbnails".to_string()), "no square cut for video");
     }
 
     #[test]

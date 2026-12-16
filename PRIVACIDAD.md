@@ -1,6 +1,6 @@
 # Política de privacidad de SharkDown
 
-*Última actualización: 6 de diciembre de 2026*
+*Última actualización: 16 de diciembre de 2026*
 
 **En resumen:** SharkDown no recoge datos tuyos. No tiene cuentas, publicidad,
 estadísticas de uso ni telemetría, y nunca usa tus cuentas ni las cookies de tu navegador.
@@ -43,8 +43,8 @@ propias políticas de privacidad. La de GitHub:
 ## Lo que se guarda en tu equipo
 
 - **Los archivos que descargas**, en la carpeta que elijas (por defecto, `Videos\SharkDown`).
-- **Tus ajustes** (idioma, carpeta de descargas, descargas a la vez) y la copia
-  actualizada de yt-dlp, en la carpeta de datos de la app
+- **Tus ajustes** (idioma, carpeta de descargas, tus carpetas guardadas, descargas a la
+  vez y las últimas opciones que elegiste) y la copia actualizada de yt-dlp, en la carpeta de datos de la app
   (`%APPDATA%\KyoSumiVT\SharkDown`).
 
 La lista de descargas solo existe mientras SharkDown está abierto: no se guarda un
