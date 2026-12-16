@@ -28,7 +28,8 @@ o en [Releases](https://github.com/KyoSharkCode/SharkDown/releases).
   de descarga para cambiar entre ellas con un clic. Cuando terminan las descargas, su
   botón en la barra de tareas parpadea si estabas en otra ventana.
 - **Funciona nada más instalar.** El instalador trae todo lo necesario y el motor de
-  descargas se mantiene al día solo.
+  descargas se mantiene al día solo. Cuando sale una versión nueva de SharkDown, se
+  actualiza con un clic, sin pasar por la web.
 - **En español y en inglés.** Por defecto, el idioma de Windows; se cambia en Ajustes.
 
 ## Sin cuentas, a propósito

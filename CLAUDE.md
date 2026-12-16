@@ -30,8 +30,11 @@ cambios grandes.
   - `settings.rs` (`ajustes.txt`, clave=valor), `paths.rs`, `tools.rs`, `i18n.rs`.
   - `net.rs`: HTTPS con ureq (límite de tamaño, descarga a `.parcial` y comprobación
     SHA-256). `update.rs`: yt-dlp al día al abrir (desde sus releases, con
-    `SHA2-256SUMS`; si está en uso, queda como `.nuevo` hasta el próximo arranque) y aviso
-    de versión nueva de SharkDown. `version.rs`: comparar versiones. `SHARKDOWN_SERVIDOR`
+    `SHA2-256SUMS`; si está en uso, queda como `.nuevo` hasta el próximo arranque) y la
+    actualización propia: con «Actualizar», el `-Setup.exe` de la release, comprobado con
+    el `digest` SHA-256 de GitHub, se descarga en `<datos>\actualizacion` y se instala en
+    silencio (solo en una copia instalada, con `unins000.exe` al lado; la portable va a la
+    web). `version.rs`: comparar versiones. `SHARKDOWN_SERVIDOR`
     apunta ambas a un servidor local en `tests/update.rs`.
 - La ventana (binario `SharkDown`, eframe/egui como SharkTools):
   - `main.rs`: una sola copia, icono y tamaño de la ventana.

@@ -1,16 +1,18 @@
 //! Keeping up to date: yt-dlp, which has to follow the changes of the sites, and
-//! the notice of a new version of SharkDown.
+//! SharkDown itself.
 //!
 //! Both are looked up in GitHub Releases. The new yt-dlp is checked against the
 //! SHA-256 its release publishes (`SHA2-256SUMS`) and saved in SharkDown's data
-//! folder, where [`crate::tools`] prefers it to the one installed.
+//! folder, where [`crate::tools`] prefers it to the one installed. A new SharkDown
+//! comes as its installer, checked against the SHA-256 GitHub gives for it (the
+//! asset's `digest`), which then replaces SharkDown and opens it again.
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use crate::i18n::tr;
+use crate::i18n::{tr, trf};
 use crate::net::{self, Http};
 use crate::version;
 
@@ -24,6 +26,11 @@ pub const YTDLP_ASSET: &str = if cfg!(windows) { "yt-dlp.exe" } else { "yt-dlp" 
 const SUMS_ASSET: &str = "SHA2-256SUMS";
 /// yt-dlp for Windows is about 18 MB: anything far bigger is not it.
 const YTDLP_LIMIT: u64 = 128 * 1024 * 1024;
+/// SharkDown's installer is about 110 MB.
+const INSTALLER_LIMIT: u64 = 512 * 1024 * 1024;
+/// Arguments for SharkDown's installer (Inno Setup) when it updates SharkDown: its
+/// progress window, no questions, and it opens SharkDown again when it finishes.
+pub const INSTALLER_ARGS: [&str; 4] = ["/SP-", "/SILENT", "/NOCANCEL", "/NORESTART"];
 const TEXT_LIMIT: u64 = 1024 * 1024;
 
 /// Where releases are looked up and where their files may come from.
@@ -62,6 +69,8 @@ pub struct Asset {
     pub name: String,
     pub url: String,
     pub size: u64,
+    /// The SHA-256 GitHub gives for the file (`digest`), in lowercase.
+    pub sha256: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -77,6 +86,11 @@ impl Release {
     pub fn asset(&self, name: &str) -> Option<&Asset> {
         self.assets.iter().find(|asset| asset.name == name)
     }
+
+    /// SharkDown's installer for this version: `SharkDown-X.Y.Z-Setup.exe`.
+    pub fn installer(&self) -> Option<&Asset> {
+        self.asset(&format!("SharkDown-{}-Setup.exe", self.version))
+    }
 }
 
 /// Reads the JSON of a GitHub release.
@@ -91,10 +105,17 @@ pub fn parse_release(json: &str) -> Result<Release, String> {
             assets
                 .iter()
                 .filter_map(|asset| {
+                    let sha256 = asset
+                        .get("digest")
+                        .and_then(Value::as_str)
+                        .and_then(|digest| digest.strip_prefix("sha256:"))
+                        .filter(|hash| hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit()))
+                        .map(str::to_ascii_lowercase);
                     Some(Asset {
                         name: asset.get("name")?.as_str()?.to_string(),
                         url: asset.get("browser_download_url")?.as_str()?.to_string(),
                         size: asset.get("size")?.as_u64()?,
+                        sha256,
                     })
                 })
                 .collect()
@@ -126,6 +147,54 @@ pub fn latest(http: &Http, server: &Server, repo: &str) -> Result<Release, Strin
 pub fn sharkdown_update(http: &Http, server: &Server) -> Result<Option<Release>, String> {
     let release = latest(http, server, SHARKDOWN_REPO)?;
     Ok(version::is_newer(&release.version, env!("CARGO_PKG_VERSION")).then_some(release))
+}
+
+/// Downloads the installer of `release` into `folder` and checks it, telling
+/// `progress` the bytes received and the total. Returns where it is. An installer
+/// already there and correct is not downloaded again.
+pub fn download_installer(
+    http: &Http,
+    server: &Server,
+    release: &Release,
+    folder: &Path,
+    mut progress: impl FnMut(u64, u64),
+) -> Result<PathBuf, String> {
+    let page = || tr("Descárgala desde su página.", "Download it from its page.");
+    let installer = release.installer().ok_or_else(|| {
+        format!("{} {}", tr("Esta versión no trae instalador.", "This version has no installer."), page())
+    })?;
+    let allowed = format!("{}/{SHARKDOWN_REPO}/releases/download/", server.downloads);
+    if !installer.url.starts_with(&allowed) || installer.size == 0 || installer.size > INSTALLER_LIMIT {
+        return Err(format!("{} {}", tr("El instalador no viene de donde debe.", "The installer does not come from where it should."), page()));
+    }
+    let sha256 = installer.sha256.as_deref().ok_or_else(|| {
+        format!("{} {}", tr("Esta versión no se puede comprobar desde aquí.", "This version cannot be checked from here."), page())
+    })?;
+    let file = folder.join(&installer.name);
+    if net::file_sha256(&file).as_deref() == Some(sha256) {
+        return Ok(file);
+    }
+    progress(0, installer.size);
+    http.download_with_progress(&installer.url, &file, installer.size, sha256, |received| progress(received, installer.size))?;
+    Ok(file)
+}
+
+/// Whether this SharkDown was installed with its installer (the installer leaves its
+/// uninstaller next to it). A portable copy, from the `.zip`, is updated by hand.
+pub fn installed_copy(executable: &Path) -> bool {
+    executable.parent().is_some_and(|folder| folder.join("unins000.exe").is_file())
+}
+
+/// Starts the installer to replace this SharkDown, which must close right after.
+pub fn start_installer(installer: &Path) -> Result<(), String> {
+    if !cfg!(windows) {
+        return Err(tr("SharkDown solo se puede instalar en Windows.", "SharkDown can only be installed on Windows.").into());
+    }
+    std::process::Command::new(installer)
+        .args(INSTALLER_ARGS)
+        .spawn()
+        .map(drop)
+        .map_err(|error| trf("No se pudo abrir el instalador: {}", "Could not start the installer: {}", &[&error.to_string()]))
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -222,6 +291,34 @@ mod tests {
         assert_eq!(release.asset("SharkDown-0.2.0-Setup.exe").unwrap().size, 1234);
         assert!(parse_release("{}").is_err());
         assert!(parse_release("<html>").is_err());
+    }
+
+    #[test]
+    fn reads_the_digest_and_finds_the_installer() {
+        let hash = "AB".repeat(32);
+        let json = format!(
+            r#"{{"tag_name":"v0.3.0","assets":[
+                {{"name":"SharkDown-0.3.0-Setup.exe","browser_download_url":"https://github.com/a","size":5,"digest":"sha256:{hash}"}},
+                {{"name":"SharkDown-0.3.0-Windows.zip","browser_download_url":"https://github.com/b","size":6,"digest":"md5:{hash}"}},
+                {{"name":"otro-Setup.exe","browser_download_url":"https://github.com/c","size":7,"digest":"sha256:corto"}}]}}"#
+        );
+        let release = parse_release(&json).unwrap();
+        let installer = release.installer().unwrap();
+        assert_eq!(installer.name, "SharkDown-0.3.0-Setup.exe");
+        assert_eq!(installer.sha256.as_deref(), Some(hash.to_ascii_lowercase().as_str()));
+        assert_eq!(release.asset("SharkDown-0.3.0-Windows.zip").unwrap().sha256, None);
+        assert_eq!(release.asset("otro-Setup.exe").unwrap().sha256, None);
+    }
+
+    #[test]
+    fn only_an_installed_copy_updates_itself() {
+        let folder = std::env::temp_dir().join(format!("sharkdown-instalada-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let exe = folder.join("SharkDown.exe");
+        assert!(!installed_copy(&exe), "a portable copy has no uninstaller");
+        std::fs::write(folder.join("unins000.exe"), b"x").unwrap();
+        assert!(installed_copy(&exe));
+        let _ = std::fs::remove_dir_all(&folder);
     }
 
     #[test]
