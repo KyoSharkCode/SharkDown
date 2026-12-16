@@ -417,7 +417,7 @@ impl SharkDownApp {
                 ui.horizontal(|ui| {
                     ui.vertical(|ui| {
                         let title = trf("SharkDown {} ya está disponible", "SharkDown {} is out", &[&release.version]);
-                        ui.label(RichText::new(title).font(theme::bold(14.0)).color(theme::TEXTO));
+                        ui.label(RichText::new(title).font(theme::bold(theme::TAM_TEXTO)).color(theme::TEXTO));
                         let (hint, color) = match &state {
                             _ if !self.installed => (
                                 tr("Descárgala desde su página; tus ajustes se mantienen.", "Get it from its page; your settings stay.").to_string(),
@@ -533,14 +533,7 @@ impl SharkDownApp {
         if missing.is_empty() {
             return;
         }
-        let names: Vec<&str> = missing
-            .iter()
-            .map(|missing| match missing {
-                Missing::Ytdlp => "yt-dlp",
-                Missing::Deno => "Deno",
-                Missing::Ffmpeg => "FFmpeg",
-            })
-            .collect();
+        let names: Vec<&str> = missing.iter().map(|missing| part_name(*missing)).collect();
         egui::Frame::new()
             .fill(theme::PANEL)
             .stroke(egui::Stroke::new(1.0, theme::ERROR))
@@ -548,9 +541,9 @@ impl SharkDownApp {
             .inner_margin(14.0)
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(RichText::new(tr("Faltan componentes de SharkDown", "Some parts of SharkDown are missing")).font(theme::bold(14.0)).color(theme::ERROR));
+                ui.label(RichText::new(tr("Faltan componentes de SharkDown", "Some parts of SharkDown are missing")).font(theme::bold(theme::TAM_TEXTO)).color(theme::ERROR));
                 let text = trf(
-                    "No se encuentra: {}. Vuelve a instalar SharkDown para recuperarlo.",
+                    "No se encuentra {}. Vuelve a instalar SharkDown para recuperarlo.",
                     "Not found: {}. Install SharkDown again to get it back.",
                     &[&names.join(", ")],
                 );
@@ -566,13 +559,13 @@ impl SharkDownApp {
             let width = ui.available_width() - paste_width - ui.spacing().item_spacing.x;
             let edit = egui::TextEdit::singleline(&mut self.link)
                 .hint_text(tr("Pega aquí el enlace del video o de la lista", "Paste the link of the video or playlist here"))
-                .font(theme::body(14.0))
-                .margin(egui::Margin::symmetric(10, 8))
+                .font(theme::body(theme::TAM_TEXTO))
+                .margin(egui::Margin::symmetric(10, 6))
                 .desired_width(width);
             if ui.add(edit).changed() {
                 self.link_changed();
             }
-            let paste = widgets::sized_button(ui, tr("Pegar", "Paste"), ButtonKind::Plain, true, paste_width, 34.0);
+            let paste = widgets::sized_button(ui, tr("Pegar", "Paste"), ButtonKind::Plain, true, paste_width, theme::ALTO_BOTON);
             if paste.clicked() {
                 if let Some(text) = shell::clipboard_text() {
                     self.link = text.trim().to_string();
@@ -609,7 +602,7 @@ impl SharkDownApp {
 
         let ready = self.request().is_ok() && !self.tools.missing().contains(&Missing::Ytdlp);
         let width = ui.available_width();
-        if widgets::sized_button(ui, tr("Descargar", "Download"), ButtonKind::Primary, ready, width, 40.0).clicked() {
+        if widgets::sized_button(ui, tr("Descargar", "Download"), ButtonKind::Primary, ready, width, theme::ALTO_BOTON).clicked() {
             self.start_download();
         }
         ui.add_space(8.0);
@@ -677,7 +670,7 @@ impl SharkDownApp {
         ui.horizontal(|ui| {
             thumbnail_box(ui, &mut self.thumbnails, thumbnail.as_deref(), vec2(160.0, 90.0));
             ui.vertical(|ui| {
-                ui.add(egui::Label::new(RichText::new(title).font(theme::bold(15.0)).color(theme::TEXTO)).wrap());
+                ui.add(egui::Label::new(RichText::new(title).font(theme::bold(theme::TAM_TEXTO)).color(theme::TEXTO)).wrap());
                 if !meta.is_empty() {
                     ui.label(RichText::new(meta).color(theme::TEXTO_SECUNDARIO));
                 }
@@ -823,7 +816,7 @@ impl SharkDownApp {
             }
         }
         let text = current.display().to_string();
-        let size = vec2(ui.available_width(), 32.0);
+        let size = vec2(ui.available_width(), theme::ALTO_BOTON);
         ui.allocate_ui_with_layout(size, Layout::left_to_right(Align::Center), |ui| {
             if self.settings.saved_folders.is_empty() {
                 ui.add(egui::Label::new(RichText::new(&text).color(theme::TEXTO)).truncate()).on_hover_text(&text);
@@ -857,7 +850,7 @@ impl SharkDownApp {
 
     fn queue(&mut self, ui: &mut Ui, jobs: &[Job]) {
         ui.horizontal(|ui| {
-            ui.label(RichText::new(tr("Tus descargas", "Your downloads")).font(theme::bold(16.0)).color(theme::TEXTO));
+            ui.label(RichText::new(tr("Tus descargas", "Your downloads")).font(theme::bold(theme::TAM_TITULO)).color(theme::TEXTO));
             if !jobs.is_empty() {
                 let active = jobs.iter().filter(|job| !job.status.finished()).count();
                 if active > 0 {
@@ -901,7 +894,7 @@ impl SharkDownApp {
                     ui.horizontal(|ui| {
                         ui.vertical(|ui| {
                             ui.set_width(text_width);
-                            ui.add(egui::Label::new(RichText::new(&job.title).font(theme::bold(14.0)).color(theme::TEXTO)).truncate())
+                            ui.add(egui::Label::new(RichText::new(&job.title).font(theme::bold(theme::TAM_TEXTO)).color(theme::TEXTO)).truncate())
                                 .on_hover_text(&job.title);
                             ui.horizontal(|ui| {
                                 widgets::chip(ui, &job.request.label(), theme::TEXTO_SECUNDARIO);
@@ -1074,12 +1067,12 @@ impl SharkDownApp {
                 section(ui, tr("Motor de descargas", "Download engine"));
                 self.engine_status(ui);
                 let missing = self.tools.missing();
-                let parts = [(Missing::Deno, "Deno"), (Missing::Ffmpeg, "FFmpeg")];
-                for (part, name) in parts {
+                for part in [Missing::Deno, Missing::Ffmpeg] {
+                    let name = capitalized(part_name(part));
                     let (text, color) = if missing.contains(&part) {
-                        (trf("{}: no encontrado", "{}: not found", &[name]), theme::ERROR)
+                        (trf("{}: no encontrado", "{}: not found", &[&name]), theme::ERROR)
                     } else {
-                        (trf("{}: incluido", "{}: included", &[name]), theme::TEXTO_SECUNDARIO)
+                        (trf("{}: incluido", "{}: included", &[&name]), theme::TEXTO_SECUNDARIO)
                     };
                     ui.label(RichText::new(text).color(color));
                 }
@@ -1087,12 +1080,49 @@ impl SharkDownApp {
             ui.add_space(10.0);
 
             card(ui, |ui| {
-                section(ui, tr("Privacidad", "Privacy"));
-                let text = tr(
-                    "SharkDown no usa cuentas ni cookies y no lee nada de tu navegador. Por eso no puede descargar videos privados ni con restricción de edad.",
-                    "SharkDown uses no accounts or cookies and reads nothing from your browser. That is why it cannot download private or age-restricted videos.",
+                section(ui, tr("Acerca de", "About"));
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("SharkDown").font(theme::bold(22.0)).color(theme::TEXTO));
+                    let line = trf("Versión {} · © 2026 KyoSumiVT", "Version {} · © 2026 KyoSumiVT", &[env!("CARGO_PKG_VERSION")]);
+                    ui.label(small(line, theme::TEXTO_SECUNDARIO));
+                });
+                let texts = [
+                    tr(
+                        "Software libre bajo la licencia GPL 3.0. El nombre, el logotipo y el icono son una marca de KyoSumiVT y no entran en la GPL.",
+                        "Free software under the GPL 3.0 licence. The name, the logo and the icon are a trademark of KyoSumiVT and are not covered by the GPL.",
+                    ),
+                    tr(
+                        "No usa cuentas ni cookies, no lee nada de tu navegador y no recoge datos. Por eso no puede descargar videos privados ni con restricción de edad.",
+                        "It uses no accounts or cookies, reads nothing from your browser and collects no data. That is why it cannot download private or age-restricted videos.",
+                    ),
+                    tr(
+                        "Hecha con programas libres de otros autores, cada uno con su licencia: yt-dlp para leer los enlaces y descargar, FFmpeg para unir, convertir y recortar, y Deno para YouTube.",
+                        "Made with free programs by other authors, each with its own licence: yt-dlp to read the links and download, FFmpeg to join, convert and cut, and Deno for YouTube.",
+                    ),
+                ];
+                for text in texts {
+                    ui.add(egui::Label::new(RichText::new(text).color(theme::TEXTO_SECUNDARIO)).wrap());
+                }
+                ui.add_space(4.0);
+                ui.label(RichText::new(tr("¿Quién es KyoSumi?", "Who is KyoSumi?")).font(theme::bold(theme::TAM_TEXTO)).color(theme::TEXTO));
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(tr(
+                            "Soy Kyo Sumi, VTuber (KyoSumiVT en Twitch, Kick, YouTube y TikTok) y creadora de SharkTools, \
+                             una suite de apps pensadas para hacerle la vida más fácil a quien crea contenido. No soy \
+                             desarrolladora: las ideo, las diseño y las pruebo, y están hechas con inteligencia artificial, \
+                             con la ayuda de Zoe (Claude, de Anthropic). Puedes bajar cada app por separado o la suite \
+                             completa. ¡Gracias por estar aquí!",
+                            "I am Kyo Sumi, a VTuber (KyoSumiVT on Twitch, Kick, YouTube and TikTok) and the creator of \
+                             SharkTools, a suite of apps made to make life easier for people who create content. I am not \
+                             a developer: I come up with them, design them and test them, and they are made with \
+                             artificial intelligence, with the help of Zoe (Claude, by Anthropic). You can get each app \
+                             on its own or the whole suite. Thank you for being here!",
+                        ))
+                        .color(theme::TEXTO_SECUNDARIO),
+                    )
+                    .wrap(),
                 );
-                ui.add(egui::Label::new(RichText::new(text).color(theme::TEXTO_SECUNDARIO)).wrap());
                 ui.add_space(4.0);
                 ui.horizontal_wrapped(|ui| {
                     let links = [
@@ -1122,13 +1152,13 @@ impl SharkDownApp {
             Err(_) => return,
         };
         let (text, color) = match version {
-            None => (tr("yt-dlp: comprobando…", "yt-dlp: checking…").to_string(), theme::TEXTO_SECUNDARIO),
-            Some(Some(version)) => (format!("yt-dlp {version}"), theme::TEXTO),
-            Some(None) => (tr("yt-dlp: no responde", "yt-dlp: not answering").to_string(), theme::ERROR),
+            None => (tr("Comprobando la versión…", "Checking the version…").to_string(), theme::TEXTO_SECUNDARIO),
+            Some(Some(version)) => (trf("Versión {}", "Version {}", &[&version]), theme::TEXTO),
+            Some(None) => (tr("El motor de descargas no responde.", "The download engine is not answering.").to_string(), theme::ERROR),
         };
         ui.label(RichText::new(text).color(color));
         let (text, color) = match (checking, outcome) {
-            (true, _) => (tr("Buscando una versión nueva de yt-dlp…", "Looking for a new version of yt-dlp…").to_string(), theme::TEXTO_SECUNDARIO),
+            (true, _) => (tr("Buscando una versión nueva…", "Looking for a new version…").to_string(), theme::TEXTO_SECUNDARIO),
             (false, Some(Ok(YtdlpUpdate::UpToDate(_)))) => (tr("Está al día.", "It is up to date.").to_string(), theme::OK),
             (false, Some(Ok(YtdlpUpdate::Updated(version)))) => (trf("Actualizado a la versión {}.", "Updated to version {}.", &[&version]), theme::OK),
             (false, Some(Ok(YtdlpUpdate::Pending(version)))) => (
@@ -1142,8 +1172,8 @@ impl SharkDownApp {
             ui.add(egui::Label::new(small(text, color)).wrap());
         }
         let hint = tr(
-            "Los sitios cambian a menudo, así que SharkDown pone yt-dlp al día solo cada vez que lo abres.",
-            "Sites change often, so SharkDown updates yt-dlp by itself every time you open it.",
+            "Los sitios cambian a menudo, así que SharkDown pone su motor de descargas al día solo cada vez que lo abres.",
+            "Sites change often, so SharkDown updates its download engine by itself every time you open it.",
         );
         ui.add(egui::Label::new(small(hint, theme::TEXTO_SECUNDARIO)).wrap());
         ui.add_space(4.0);
@@ -1164,10 +1194,10 @@ impl SharkDownApp {
             self.confirm_close = false;
             return;
         }
-        let frame = egui::Frame::window(&ctx.global_style()).inner_margin(20.0);
-        let response = egui::Modal::new(egui::Id::unique("cerrar")).frame(frame).show(ctx, |ui| {
+        let frame = egui::Frame::window(&ctx.global_style()).inner_margin(22.0);
+        let response = egui::Modal::new(egui::Id::unique("cerrar")).frame(frame).backdrop_color(theme::VELO).show(ctx, |ui| {
             ui.set_max_width(420.0);
-            ui.label(RichText::new(tr("¿Cerrar SharkDown?", "Close SharkDown?")).font(theme::bold(16.0)).color(theme::TEXTO));
+            ui.label(RichText::new(tr("¿Cerrar SharkDown?", "Close SharkDown?")).font(theme::bold(theme::TAM_TITULO)).color(theme::TEXTO));
             ui.add_space(6.0);
             let text = trf(
                 "Hay {} descargas sin terminar. Si cierras, se cancelan.",
@@ -1298,7 +1328,7 @@ fn field_label(text: &str) -> RichText {
 }
 
 fn section(ui: &mut Ui, text: &str) {
-    ui.label(RichText::new(text).font(theme::bold(14.0)).color(theme::TEXTO));
+    ui.label(RichText::new(text).font(theme::bold(theme::TAM_TEXTO)).color(theme::TEXTO));
     ui.add_space(4.0);
 }
 
@@ -1319,13 +1349,27 @@ fn card(ui: &mut Ui, content: impl FnOnce(&mut Ui)) {
 fn thumbnail_box(ui: &mut Ui, thumbnails: &mut Thumbnails, url: Option<&str>, size: egui::Vec2) {
     match url.and_then(|url| thumbnails.get(url)) {
         Some(image) => {
-            ui.add(image.fit_to_exact_size(size).maintain_aspect_ratio(false).corner_radius(4.0));
+            ui.add(image.fit_to_exact_size(size).maintain_aspect_ratio(false).corner_radius(theme::RADIO));
         }
         None => {
             let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
             ui.painter().rect(rect, 4.0, theme::FONDO, egui::Stroke::new(1.0, theme::BORDE), egui::StrokeKind::Inside);
         }
     }
+}
+
+/// What a part of SharkDown does, without naming the program (the credits name them).
+fn part_name(part: Missing) -> &'static str {
+    match part {
+        Missing::Ytdlp => tr("el motor de descargas", "the download engine"),
+        Missing::Deno => tr("el componente para YouTube", "the YouTube component"),
+        Missing::Ffmpeg => tr("el conversor de audio y video", "the audio and video converter"),
+    }
+}
+
+fn capitalized(text: &str) -> String {
+    let mut chars = text.chars();
+    chars.next().map(|first| first.to_uppercase().chain(chars).collect()).unwrap_or_default()
 }
 
 fn quality_name(quality: Quality) -> String {

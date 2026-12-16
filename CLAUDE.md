@@ -74,7 +74,10 @@ Si este archivo y una skill se contradicen, gana la skill y se corrige este arch
 - Textos de la interfaz siempre en los dos idiomas: `tr("…", "…")` o `trf`. Los
   comentarios del código, en inglés, como en SharkTools.
 - Estilo visual de la app: tema «Marea Profunda» (el `theme.rs` de SharkTools copia los
-  valores del `Theme.qml` de SharkCut). La web usa la marca Marea Nocturna.
+  valores del `Theme.qml` de SharkCut): texto 13/11/18, botones de `ALTO_BOTON` (30),
+  radio 6 (4 en menús), `VELO` tras los diálogos. La web usa la marca Marea Nocturna.
+- En la interfaz y en la web no se nombran yt-dlp, Deno ni FFmpeg: se describe lo que
+  hacen («el motor de descargas»…). Se acreditan en «Acerca de» (Ajustes) y en `licenses/`.
 - En textos públicos no se nombran otros programas de descarga ni se da a entender
   relación con ningún sitio web.
 - No se copia código ni recursos de productos de pago.

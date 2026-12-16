@@ -27,11 +27,17 @@ pub const AVISO: Color32 = Color32::from_rgb(0xE0, 0xB4, 0x40);
 pub const ERROR: Color32 = Color32::from_rgb(0xD0, 0x46, 0x5F);
 /// Playlists, as the lavender of the brand.
 pub const LISTA: Color32 = Color32::from_rgb(0xBD, 0xB0, 0xE6);
+/// Veil behind a dialog: black at 60 %.
+pub const VELO: Color32 = Color32::from_black_alpha(153);
 
 // Measures.
 pub const RADIO: f32 = 6.0;
+/// Corner radius of menus and tooltips.
+pub const RADIO_MENU: f32 = 4.0;
+/// Height of buttons and tabs.
+pub const ALTO_BOTON: f32 = 30.0;
 pub const TAM_TEXTO: f32 = 13.0;
-pub const TAM_TEXTO_PEQUENO: f32 = 11.5;
+pub const TAM_TEXTO_PEQUENO: f32 = 11.0;
 pub const TAM_TITULO: f32 = 18.0;
 
 const BOLD: &str = "negrita";
@@ -93,14 +99,20 @@ pub fn install(ctx: &egui::Context) {
         visuals.selection.stroke.color = TEXTO;
         visuals.window_stroke = egui::Stroke::new(1.0, BORDE);
         visuals.window_corner_radius = RADIO.into();
-        visuals.menu_corner_radius = RADIO.into();
+        visuals.menu_corner_radius = RADIO_MENU.into();
         visuals.window_shadow = egui::Shadow::NONE;
         visuals.popup_shadow = egui::Shadow::NONE;
         visuals.widgets.noninteractive.bg_stroke.color = BORDE;
         visuals.widgets.hovered.weak_bg_fill = PANEL_ELEVADO;
         visuals.widgets.active.weak_bg_fill = BORDE;
         style.spacing.item_spacing = egui::vec2(8.0, 6.0);
+        // Lists and fields are as easy to hit as the family's controls.
+        style.spacing.interact_size.y = 26.0;
         style.spacing.scroll.bar_width = 8.0;
+        // Discreet scroll bars: faint at rest, clearer while scrolling or under the pointer.
+        style.spacing.scroll.dormant_handle_opacity = 0.3;
+        style.spacing.scroll.active_handle_opacity = 0.5;
+        style.spacing.scroll.interact_handle_opacity = 0.8;
         for (text_style, font) in style.text_styles.iter_mut() {
             font.size = match text_style {
                 egui::TextStyle::Small => TAM_TEXTO_PEQUENO,
