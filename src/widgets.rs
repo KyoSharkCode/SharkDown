@@ -16,7 +16,7 @@ pub enum ButtonKind {
 
 /// A button with the style of the theme.
 pub fn button(ui: &mut Ui, text: &str, kind: ButtonKind, enabled: bool) -> Response {
-    sized_button(ui, text, kind, enabled, 0.0, 32.0)
+    sized_button(ui, text, kind, enabled, 0.0, theme::ALTO_BOTON)
 }
 
 /// A button at least `width` wide and `height` high.
@@ -72,7 +72,7 @@ pub fn text_button(ui: &mut Ui, text: &str, color: Color32) -> Response {
 pub fn chip(ui: &mut Ui, text: &str, color: Color32) -> Response {
     let mut job = egui::text::LayoutJob::default();
     let format = egui::TextFormat {
-        font_id: theme::bold(10.5),
+        font_id: theme::bold(theme::TAM_TEXTO_PEQUENO),
         color,
         extra_letter_spacing: 1.0,
         ..Default::default()
@@ -159,7 +159,8 @@ pub fn progress(ui: &mut Ui, width: f32, fraction: Option<f32>, color: Color32) 
 
 /// The settings button: a cog, highlighted while the settings are open.
 pub fn gear_button(ui: &mut Ui, selected: bool) -> Response {
-    let (rect, response) = ui.allocate_exact_size(vec2(32.0, 32.0), Sense::click());
+    // An icon-only button: 34 wide, as tall as the others.
+    let (rect, response) = ui.allocate_exact_size(vec2(34.0, theme::ALTO_BOTON), Sense::click());
     if ui.is_rect_visible(rect) {
         let fill = if selected || response.hovered() { theme::PANEL_ELEVADO } else { Color32::TRANSPARENT };
         let border = if selected { theme::ACENTO } else { theme::BORDE };

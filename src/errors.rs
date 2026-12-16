@@ -57,7 +57,7 @@ fn rules() -> [(&'static [&'static str], &'static str); 14] {
         (&["unsupported url", "is not a valid url"], tr("Ese enlace no es compatible.", "That link is not supported.")),
         (
             &["ffmpeg not found", "ffprobe not found", "ffmpeg is not installed", "ffprobe and ffmpeg not found"],
-            tr("Falta una herramienta de SharkDown (ffmpeg). Reinstala SharkDown.", "A SharkDown tool is missing (ffmpeg). Reinstall SharkDown."),
+            tr("Falta el conversor de audio y video de SharkDown. Reinstala SharkDown.", "SharkDown's audio and video converter is missing. Reinstall SharkDown."),
         ),
         (
             &["no space left on device", "[errno 28]", "[winerror 112]"],

@@ -215,7 +215,7 @@ pub fn update_ytdlp(http: &Http, server: &Server, current: Option<&str>, destina
     if let Some(current) = current.filter(|current| !version::is_newer(&release.version, current)) {
         return Ok(YtdlpUpdate::UpToDate(current.to_string()));
     }
-    let missing = || tr("La versión nueva de yt-dlp no trae lo que SharkDown necesita.", "The new version of yt-dlp lacks what SharkDown needs.").to_string();
+    let missing = || tr("La versión nueva del motor de descargas no trae lo que SharkDown necesita.", "The new version of the download engine lacks what SharkDown needs.").to_string();
     let (program, sums) = (release.asset(YTDLP_ASSET).ok_or_else(missing)?, release.asset(SUMS_ASSET).ok_or_else(missing)?);
     let allowed = format!("{}/{YTDLP_REPO}/releases/download/", server.downloads);
     if !program.url.starts_with(&allowed) || !sums.url.starts_with(&allowed) {
