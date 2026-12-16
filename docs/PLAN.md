@@ -58,11 +58,12 @@ la familia Shark: Rust, interfaz nativa, instalador y SharkTools.
 
 1. Subir la versión en `Cargo.toml` (y `Cargo.lock`) y escribir sus novedades en
    `docs/novedades/X.Y.Z.md`.
-2. Con todo en `main`, crear en GitHub Releases la etiqueta `vX.Y.Z` sobre `main`, con el
-   título «SharkDown X.Y.Z» y las novedades como texto, y publicarla.
-3. `build.yml` comprueba que la etiqueta coincide con la versión, compila y añade a la
-   versión el instalador, el `.zip` y el código fuente de FFmpeg y x264 (unos 15 minutos).
-   La página de descarga los muestra en cuanto están.
+2. Con todo en `main`, crear la etiqueta `vX.Y.Z` sobre `main`.
+3. `build.yml` comprueba que la etiqueta coincide con la versión y que existen sus
+   novedades, compila y crea la versión «SharkDown X.Y.Z» en GitHub Releases con las
+   novedades como texto, el instalador, el `.zip` y el código fuente de FFmpeg y x264 (unos
+   15 minutos). La página de descarga y la actualización automática de SharkDown la
+   encuentran en cuanto está.
 
 ## Pendiente de comprobar en Windows
 

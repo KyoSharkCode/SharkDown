@@ -3,12 +3,11 @@ name: Compilación
 on:
   push:
     branches: [main, "claude/**"]
+    # A vX.Y.Z tag publishes that version (GitHub Releases): installer, .zip and the
+    # source code of FFmpeg and x264, with docs/novedades/X.Y.Z.md as its text.
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
-  # Al publicar una versión en GitHub Releases (con su etiqueta vX.Y.Z), se compila esa
-  # versión y se le añaden el instalador, el .zip y el código fuente de FFmpeg.
-  release:
-    types: [published]
 
 env:
   # Código fuente que se publica con cada versión (la GPL lo exige por la compilación de
@@ -50,7 +49,7 @@ jobs:
       SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
       SIGNPATH_PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
       SIGNPATH_POLICY_SLUG: ${{ vars.SIGNPATH_POLICY_SLUG }}
-      PUBLICAR: ${{ github.event_name == 'release' }}
+      PUBLICAR: ${{ github.ref_type == 'tag' }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -79,6 +78,10 @@ jobs:
           $version = $linea.Matches[0].Groups[1].Value
           if ($env:PUBLICAR -eq 'true' -and "${{ github.ref_name }}" -ne "v$version") {
             throw "La etiqueta ${{ github.ref_name }} no coincide con la versión del proyecto ($version)"
+          }
+          # The text of the release: written before tagging.
+          if ($env:PUBLICAR -eq 'true' -and -not (Test-Path "docs/novedades/$version.md")) {
+            throw "Falta docs/novedades/$version.md con las novedades de la versión"
           }
           "version=$version" >> $env:GITHUB_OUTPUT
 
@@ -189,16 +192,16 @@ jobs:
           git -C x264 archive --format=tar.gz --prefix="x264-$corto/" -o "..\dist\x264-$corto.tar.gz" FETCH_HEAD
           if ($LASTEXITCODE -ne 0) { throw "No se pudo empaquetar x264" }
 
-      # Solo al publicar: los archivos se añaden a la versión que se acaba de publicar. Su
-      # título y sus novedades son los que se escribieron al publicarla.
-      - name: Añadir los archivos a la versión
+      # Only with a vX.Y.Z tag: the version in GitHub Releases, «SharkDown X.Y.Z», with its
+      # notes (docs/novedades/X.Y.Z.md). SharkDown looks there for its own update.
+      - name: Publicar la versión
         if: env.PUBLICAR == 'true'
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $v = "${{ steps.version.outputs.version }}"
-          gh release upload "${{ github.ref_name }}" --clobber `
-            "dist\SharkDown-$v-Setup.exe" "dist\SharkDown-$v-Windows.zip" `
-            (Get-Item dist\ffmpeg-*.tar.xz).FullName (Get-Item dist\x264-*.tar.gz).FullName
-          if ($LASTEXITCODE -ne 0) { throw "No se pudieron añadir los archivos a la versión" }
+        uses: softprops/action-gh-release@v2
+        with:
+          name: SharkDown ${{ steps.version.outputs.version }}
+          body_path: docs/novedades/${{ steps.version.outputs.version }}.md
+          files: |
+            dist/SharkDown-${{ steps.version.outputs.version }}-Setup.exe
+            dist/SharkDown-${{ steps.version.outputs.version }}-Windows.zip
+            dist/ffmpeg-*.tar.xz
+            dist/x264-*.tar.gz

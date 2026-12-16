@@ -5,6 +5,10 @@ desde un enlace; la desarrolla KyoSumiVT y es parte de la familia Shark (SharkCu
 SharkTools…). El plan y las decisiones están en docs/PLAN.md: léelo antes de proponer
 cambios grandes.
 
+Las reglas comunes de la familia están en las skills **sharktools-familia** y
+**sharktools-diseno**: cárgalas antes de cambiar documentos, web, instalador o interfaz.
+Si este archivo y una skill se contradicen, gana la skill y se corrige este archivo.
+
 ## Stack
 - Rust (edición 2021). Interfaz con egui/eframe, como SharkTools (fase 2).
 - Motor: yt-dlp como programa externo, con Deno (YouTube lo exige) y ffmpeg/ffprobe.
@@ -49,10 +53,13 @@ cambios grandes.
 - `tools/herramientas.ps1`: versiones y SHA-256 fijados de yt-dlp, Deno y FFmpeg; al
   cambiar FFmpeg, cambiar también `FFMPEG_*`/`X264_COMMIT` de `build.yml` y
   `licenses/LEEME.md`.
-- `installer/SharkDown.iss` (Inno Setup, por usuario; el `AppId` no cambia nunca).
-- `.github/workflows/build.yml`: al publicar una versión en Releases (etiqueta `vX.Y.Z`
-  igual a la de `Cargo.toml`) añade instalador, `.zip` y fuentes de FFmpeg/x264. Firma con
-  SignPath solo si está configurado (docs/FIRMA.md). `cargo about` genera
+- `installer/SharkDown.iss` (Inno Setup, por usuario; el `AppId` no cambia nunca). El
+  acceso directo va en la carpeta «SharkApps» del menú Inicio (`{group}`), y se borra el
+  suelto que dejaban las versiones anteriores a la 0.1.2.
+- `.github/workflows/build.yml`: con una etiqueta `vX.Y.Z` (igual a la de `Cargo.toml`)
+  crea la versión «SharkDown X.Y.Z» en GitHub Releases (`softprops/action-gh-release`) con
+  `docs/novedades/X.Y.Z.md` como texto, el instalador, el `.zip` y las fuentes de
+  FFmpeg/x264. Firma con SignPath solo si está configurado (docs/FIRMA.md). `cargo about` genera
   `licenses/crates-rust.html` (`about.toml`, `tools/licencias/crates.hbs`).
 - `web/` (Marea Nocturna, como SharkCut) se publica con `.github/workflows/pages.yml`.
   `web/privacidad.html` repite `PRIVACIDAD.md`: cambiar los dos a la vez.
@@ -71,7 +78,8 @@ cambios grandes.
 - En textos públicos no se nombran otros programas de descarga ni se da a entender
   relación con ningún sitio web.
 - No se copia código ni recursos de productos de pago.
-- Sin Ko-fi ni peticiones de apoyo en la app, el README ni la web: eso solo vive en SharkTools.
+- Ko-fi (https://ko-fi.com/kyosumi) solo en la web de descarga, en la sección «Apoya
+  SharkDown 💛»: nunca en la app ni en el README (skill sharktools-familia, §5).
 - Respetar las fases del plan; no adelantar funciones de fases posteriores.
 - Los tests no usan internet.
 

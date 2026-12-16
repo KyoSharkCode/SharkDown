@@ -30,6 +30,8 @@ AppPublisherURL=https://kyosharkcode.github.io/SharkDown/
 AppSupportURL=https://github.com/KyoSharkCode/SharkDown/issues
 AppUpdatesURL=https://kyosharkcode.github.io/SharkDown/
 DefaultDirName={autopf}\SharkDown
+; Every Shark app goes into the "SharkApps" folder of the Start menu.
+DefaultGroupName=SharkApps
 DisableProgramGroupPage=yes
 DisableDirPage=auto
 PrivilegesRequired=lowest
@@ -67,12 +69,14 @@ Name: "escritorio"; Description: "{cm:Escritorio}"; GroupDescription: "{cm:Acces
 [InstallDelete]
 ; Una versión nueva trae sus propias herramientas: fuera las de la anterior.
 Type: filesandordirs; Name: "{app}\herramientas"
+; Versions before 0.1.2 left a loose shortcut in the Start menu: it now lives in SharkApps.
+Type: files; Name: "{autoprograms}\SharkDown.lnk"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{autoprograms}\SharkDown"; Filename: "{app}\SharkDown.exe"; AppUserModelID: "KyoSumiVT.SharkDown"
+Name: "{group}\SharkDown"; Filename: "{app}\SharkDown.exe"; AppUserModelID: "KyoSumiVT.SharkDown"
 Name: "{autodesktop}\SharkDown"; Filename: "{app}\SharkDown.exe"; AppUserModelID: "KyoSumiVT.SharkDown"; Tasks: escritorio
 
 [UninstallDelete]
