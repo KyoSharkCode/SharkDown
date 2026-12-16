@@ -88,8 +88,10 @@ fn a_download_finishes_with_its_file_and_reports_progress() {
     assert!(changes.load(Ordering::Relaxed) > 3);
     let args = std::fs::read_to_string(&args_file).unwrap_or_default();
     if !args.is_empty() {
-        // Another test may have overwritten the file; only check it when it is ours.
-        if args.lines().last() == Some("https://example.com/watch?v=1") {
+        // Another test may have overwritten the file (a lookup of the same link, at the
+        // same time): only check it when it holds this download's arguments.
+        let download = args.lines().any(|a| a == "--progress-template");
+        if download && args.lines().last() == Some("https://example.com/watch?v=1") {
             assert!(args.lines().any(|a| a == "--no-playlist"));
             assert!(args.lines().any(|a| Path::new(a) == folder));
         }
