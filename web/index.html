@@ -302,8 +302,8 @@
         <span><span class="es">Marca</span><span class="en">Trademark</span></span>
       </a>
     </div>
-    <a href="privacidad.html"><span class="es">Privacidad</span><span class="en">Privacy</span></a> ·
-    <a href="firma.html"><span class="es">Firma del código</span><span class="en">Code signing</span></a>
+    <a class="enlace-idioma" href="privacidad.html"><span class="es">Privacidad</span><span class="en">Privacy</span></a> ·
+    <a class="enlace-idioma" href="firma.html"><span class="es">Firma del código</span><span class="en">Code signing</span></a>
     <p class="legal es">© 2026 KyoSumiVT. SharkDown es software libre bajo la licencia GPL 3.0.
       El nombre «SharkDown», el logotipo y el icono no están cubiertos por esa licencia:
       una versión modificada debe llevar otro nombre y otro icono. SharkDown no está afiliado a
@@ -345,7 +345,14 @@
     idioma = nuevo === "en" ? "en" : "es";
     document.documentElement.lang = idioma;
     document.title = "SharkDown · " + t("Descargar", "Download");
+    document.querySelector('meta[name="description"]').content = t(
+      "SharkDown: descarga video y audio desde un enlace. Gratis y libre para Windows, sin cuentas ni cookies.",
+      "SharkDown: download video and audio from a link. Free and open source for Windows, no accounts or cookies.");
     document.querySelectorAll("[data-idioma]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.idioma === idioma)));
+    // The sister pages open in the same language.
+    document.querySelectorAll("a.enlace-idioma").forEach((a) => {
+      a.href = a.getAttribute("href").split("?")[0] + (idioma === "en" ? "?lang=en" : "");
+    });
     pintar();
   }
   document.querySelectorAll("[data-idioma]").forEach((b) => b.addEventListener("click", () => ponerIdioma(b.dataset.idioma)));

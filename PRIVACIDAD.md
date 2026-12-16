@@ -19,13 +19,14 @@ Lo que descargas se guarda en tu equipo.
 SharkDown solo se conecta en estos casos:
 
 1. **Al leer y descargar un enlace.** Cuando pegas un enlace, SharkDown (a través de su
-   motor, yt-dlp) se conecta al sitio de ese enlace para leer el título, la miniatura y
+   motor de descargas) se conecta al sitio de ese enlace para leer el título, la miniatura y
    las calidades, y después para descargar el video o el audio que elijas. Para mostrarte
    la miniatura, SharkDown la pide al servidor de imágenes del propio sitio (solo por
    HTTPS).
 2. **Para mantener al día el motor de descargas.** Los sitios cambian a menudo, así que
    cada vez que abres SharkDown (y cuando pulsas «Buscar ahora» en los ajustes) pregunta a
-   GitHub (`api.github.com` y `github.com`) por la última versión de yt-dlp y, si hay
+   GitHub (`api.github.com` y `github.com`) por la última versión de su motor de
+   descargas y, si hay
    una nueva, la descarga de su repositorio oficial y comprueba su huella SHA-256 antes
    de usarla.
 3. **Para buscar versiones nuevas de SharkDown.** Al abrirse, pregunta a GitHub
@@ -45,8 +46,8 @@ propias políticas de privacidad. La de GitHub:
 
 - **Los archivos que descargas**, en la carpeta que elijas (por defecto, `Videos\SharkDown`).
 - **Tus ajustes** (idioma, carpeta de descargas, tus carpetas guardadas, descargas a la
-  vez y las últimas opciones que elegiste) y la copia actualizada de yt-dlp, en la carpeta de datos de la app
-  (`%APPDATA%\KyoSumiVT\SharkDown`).
+  vez y las últimas opciones que elegiste) y la copia actualizada del motor de descargas,
+  en la carpeta de datos de la app (`%APPDATA%\KyoSumiVT\SharkDown`).
 
 La lista de descargas solo existe mientras SharkDown está abierto: no se guarda un
 historial. Para borrarlo todo, desinstala SharkDown y borra su carpeta de datos.

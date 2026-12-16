@@ -57,7 +57,7 @@ sin firmar.
      `SIGNPATH_POLICY_SLUG` (la política de firma, p. ej. `release-signing`).
    - **Secreto:** `SIGNPATH_API_TOKEN` (el token de un usuario de CI de SignPath con
      permiso para enviar peticiones en ese proyecto).
-3. En `web/firma.html`, cambiar el párrafo «Pendiente» por la atribución que pide SignPath
+3. En `web/firma.html`, cambiar el párrafo «Pendiente» (en español y en inglés) por la atribución que pide SignPath
    Foundation, en español y en inglés. En `web/index.html` y en el README, quitar el aviso
    de «Windows protegió tu PC» (o suavizarlo: la reputación del certificado tarda un poco
    en ganarse).

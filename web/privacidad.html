@@ -11,10 +11,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Cherry+Bomb+One&family=Fredoka:wght@600;700&family=M+PLUS+Rounded+1c:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="texto.css">
 </head>
-<body>
+<body data-titulo-es="SharkDown · Privacidad" data-titulo-en="SharkDown · Privacy">
 <!-- El mismo texto que PRIVACIDAD.md en el repositorio: cambiar los dos a la vez. -->
+<nav class="idioma" aria-label="Idioma / Language">
+  <button type="button" data-idioma="es" aria-pressed="true">ES</button>
+  <button type="button" data-idioma="en" aria-pressed="false">EN</button>
+</nav>
 <main>
-  <a class="volver" href="./"><img src="icono.png" alt=""> SharkDown</a>
+  <a class="volver enlace-idioma" href="./"><img src="icono.png" alt=""> SharkDown</a>
+
+  <div class="es">
   <h1>Política de privacidad</h1>
   <p class="fecha">Última actualización: 16 de diciembre de 2026</p>
 
@@ -37,18 +43,18 @@
     <p>SharkDown solo se conecta en estos casos:</p>
     <ol>
       <li><b>Al leer y descargar un enlace.</b> Cuando pegas un enlace, SharkDown (a través de su
-        motor, yt-dlp) se conecta al sitio de ese enlace para leer el título, la miniatura y las
+        motor de descargas) se conecta al sitio de ese enlace para leer el título, la miniatura y las
         calidades, y después para descargar el video o el audio que elijas. Para mostrarte la
         miniatura, SharkDown la pide al servidor de imágenes del propio sitio (solo por HTTPS).</li>
       <li><b>Para mantener al día el motor de descargas.</b> Los sitios cambian a menudo, así que cada
         vez que abres SharkDown (y cuando pulsas «Buscar ahora» en los ajustes) pregunta a GitHub
-        (<code>api.github.com</code> y <code>github.com</code>) por la última versión de yt-dlp y, si
-        hay una nueva, la descarga de su repositorio oficial y comprueba su huella SHA-256 antes de
-        usarla.</li>
+        (<code>api.github.com</code> y <code>github.com</code>) por la última versión de su motor de
+        descargas y, si hay una nueva, la descarga de su repositorio oficial y comprueba su huella
+        SHA-256 antes de usarla.</li>
       <li><b>Para buscar versiones nuevas de SharkDown.</b> Al abrirse, pregunta a GitHub
         (<code>api.github.com</code>) cuál es la última versión publicada y, si hay una nueva, te
-        avisa. Si pulsas «Actualizar», descarga su instalador de GitHub (<code>github.com</code>), comprueba
-        su huella SHA-256 y lo instala. Sin tu clic no descarga nada.</li>
+        avisa. Si pulsas «Actualizar», descarga su instalador de GitHub (<code>github.com</code>),
+        comprueba su huella SHA-256 y lo instala. Sin tu clic no descarga nada.</li>
       <li><b>Al abrir enlaces.</b> Si pulsas un enlace (GitHub, esta página, las licencias…), se abre
         en tu navegador.</li>
     </ol>
@@ -63,8 +69,8 @@
       <li><b>Los archivos que descargas</b>, en la carpeta que elijas (por defecto,
         <code>Videos\SharkDown</code>).</li>
       <li><b>Tus ajustes</b> (idioma, carpeta de descargas, tus carpetas guardadas, descargas a la vez
-        y las últimas opciones que elegiste) y la copia actualizada
-        de yt-dlp, en la carpeta de datos de la app (<code>%APPDATA%\KyoSumiVT\SharkDown</code>).</li>
+        y las últimas opciones que elegiste) y la copia actualizada del motor de descargas, en la
+        carpeta de datos de la app (<code>%APPDATA%\KyoSumiVT\SharkDown</code>).</li>
     </ul>
     <p>La lista de descargas solo existe mientras SharkDown está abierto: no se guarda un historial.
       Para borrarlo todo, desinstala SharkDown y borra su carpeta de datos.</p>
@@ -76,27 +82,77 @@
     <h2>Cambios y contacto</h2>
     <p>Si esta política cambia, se actualizará aquí, con su fecha. Para cualquier duda, abre un
       <i>issue</i> en <a href="https://github.com/KyoSharkCode/SharkDown/issues">GitHub</a>.</p>
-
-    <h2 lang="en">In English</h2>
-    <div lang="en">
-      <p><b>SharkDown collects no data about you.</b> It has no accounts, ads, usage statistics or
-        telemetry, and it never uses your accounts or your browser's cookies. What you download stays
-        on your computer.</p>
-      <p><b>When it connects:</b> to the site of the link you paste (through its engine, yt-dlp) to read
-        it and download what you choose, and to that site's image server for the thumbnail (HTTPS
-        only); to GitHub every time it starts (and when you click «Check now» in the settings) to keep
-        yt-dlp up to date, checking each new version's SHA-256 before using it; to GitHub on startup to
-        tell you about new versions of SharkDown, whose installer it downloads from GitHub, checks and runs
-        only when you click «Update»; and to open the
-        links you click in your browser.</p>
-      <p><b>Stored on your computer:</b> your downloads, in the folder you choose, and your settings (including your saved folders and last options)
-        and the updated copy of yt-dlp in <code>%APPDATA%\KyoSumiVT\SharkDown</code>. The download list
-        is not saved. This page is hosted on GitHub Pages, asks GitHub for the latest version and loads
-        its fonts from Google Fonts, with no cookies or analytics of its own.</p>
-    </div>
+  </div>
   </div>
 
-  <footer>© 2026 KyoSumiVT · <a href="./">Descargar SharkDown</a> · <a href="firma.html">Firma del código</a></footer>
+  <div class="en">
+  <h1>Privacy policy</h1>
+  <p class="fecha">Last updated: December 16, 2026</p>
+
+  <div class="tarjeta">
+    <h2>In short</h2>
+    <p class="resumen"><b>SharkDown collects no data about you.</b> It has no accounts, ads, usage
+      statistics or telemetry, and it never uses your accounts or your browser's cookies. What you
+      download is saved on your computer.</p>
+
+    <h2>What SharkDown does not do</h2>
+    <ul>
+      <li>It does not sign in anywhere, nor read the cookies or sessions of your browsers.</li>
+      <li>It does not send anyone the list of what you download or the links you paste, except to
+        the site of the link itself, which is the one serving the video.</li>
+      <li>It collects no usage statistics, crash reports or identifiers of your computer.</li>
+      <li>It has no ads and no analytics services.</li>
+    </ul>
+
+    <h2>When it connects to the internet</h2>
+    <p>SharkDown only connects in these cases:</p>
+    <ol>
+      <li><b>To read and download a link.</b> When you paste a link, SharkDown (through its download
+        engine) connects to the site of that link to read the title, the thumbnail and the qualities,
+        and then to download the video or the audio you choose. To show you the thumbnail, SharkDown
+        asks the site's own image server for it (HTTPS only).</li>
+      <li><b>To keep the download engine up to date.</b> Sites change often, so every time you open
+        SharkDown (and when you click «Check now» in the settings) it asks GitHub
+        (<code>api.github.com</code> and <code>github.com</code>) for the latest version of its download
+        engine and, if there is a new one, downloads it from its official repository and checks its
+        SHA-256 fingerprint before using it.</li>
+      <li><b>To look for new versions of SharkDown.</b> When it opens, it asks GitHub
+        (<code>api.github.com</code>) for the latest published version and, if there is a new one,
+        tells you. If you click «Update», it downloads its installer from GitHub
+        (<code>github.com</code>), checks its SHA-256 fingerprint and installs it. Without your click
+        it downloads nothing.</li>
+      <li><b>To open links.</b> If you click a link (GitHub, this page, the licenses…), it opens in
+        your browser.</li>
+    </ol>
+    <p>In those connections, each site receives what any web page you visit receives: your IP address
+      and technical details of the request (when asking GitHub, also the version of SharkDown you
+      use). What they do with that data is governed by their own privacy policies; GitHub's is on
+      <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">its page</a>.</p>
+
+    <h2>What is stored on your computer</h2>
+    <ul>
+      <li><b>The files you download</b>, in the folder you choose (by default,
+        <code>Videos\SharkDown</code>).</li>
+      <li><b>Your settings</b> (language, download folder, your saved folders, downloads at a time and
+        the last options you chose) and the updated copy of the download engine, in the app's data
+        folder (<code>%APPDATA%\KyoSumiVT\SharkDown</code>).</li>
+    </ul>
+    <p>The list of downloads only exists while SharkDown is open: no history is kept. To remove
+      everything, uninstall SharkDown and delete its data folder.</p>
+
+    <h2>This page</h2>
+    <p>The download page is hosted on GitHub Pages, asks GitHub for the latest version and loads its
+      fonts from Google Fonts. It uses no cookies or analytics of its own.</p>
+
+    <h2>Changes and contact</h2>
+    <p>If this policy changes, it will be updated here, with its date. For any question, open an
+      <i>issue</i> on <a href="https://github.com/KyoSharkCode/SharkDown/issues">GitHub</a>.</p>
+  </div>
+  </div>
+
+  <footer>© 2026 KyoSumiVT · <a class="enlace-idioma" href="./"><span class="es">Descargar SharkDown</span><span class="en">Download SharkDown</span></a>
+    · <a class="enlace-idioma" href="firma.html"><span class="es">Firma del código</span><span class="en">Code signing</span></a></footer>
 </main>
+<script src="idioma.js"></script>
 </body>
 </html>

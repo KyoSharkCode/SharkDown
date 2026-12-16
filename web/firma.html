@@ -11,15 +11,21 @@
 <link href="https://fonts.googleapis.com/css2?family=Cherry+Bomb+One&family=Fredoka:wght@600;700&family=M+PLUS+Rounded+1c:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="texto.css">
 </head>
-<body>
+<body data-titulo-es="SharkDown · Firma del código" data-titulo-en="SharkDown · Code signing">
+<nav class="idioma" aria-label="Idioma / Language">
+  <button type="button" data-idioma="es" aria-pressed="true">ES</button>
+  <button type="button" data-idioma="en" aria-pressed="false">EN</button>
+</nav>
 <main>
-  <a class="volver" href="./"><img src="icono.png" alt=""> SharkDown</a>
+  <a class="volver enlace-idioma" href="./"><img src="icono.png" alt=""> SharkDown</a>
+
+  <div class="es">
   <h1>Política de firma del código</h1>
-  <p class="fecha">Última actualización: 6 de diciembre de 2026</p>
+  <p class="fecha">Última actualización: 16 de diciembre de 2026</p>
 
   <div class="tarjeta">
     <h2>Estado</h2>
-    <!-- Cuando SignPath Foundation apruebe el proyecto, cambiar este párrafo por:
+    <!-- Cuando SignPath Foundation apruebe el proyecto, cambiar este párrafo (y el inglés) por:
          «Firma de código gratuita de SignPath.io, certificado de SignPath Foundation.» -->
     <p class="resumen"><b>Pendiente.</b> SharkDown va a solicitar la firma de código gratuita de
       <a href="https://signpath.io">SignPath.io</a>, con certificado de
@@ -32,9 +38,11 @@
         (<code>SharkDown-X.Y.Z-Setup.exe</code>) de cada versión publicada en
         <a href="https://github.com/KyoSharkCode/SharkDown/releases">GitHub Releases</a>.</li>
       <li>Solo se firma lo que se compila a partir del código de este proyecto. Los programas de otros
-        autores que van con SharkDown (yt-dlp, Deno y FFmpeg) se reparten tal como los publican sus
-        autores, comprobados con su huella SHA-256 y sin firmarlos con el certificado de SharkDown.
-        Lo mismo vale para las versiones nuevas de yt-dlp que SharkDown descarga para mantenerse al día.</li>
+        autores que van con SharkDown (su motor de descargas y su conversor de audio y video, con sus
+        <a href="https://github.com/KyoSharkCode/SharkDown/blob/main/licenses/LEEME.md">licencias</a>)
+        se reparten tal como los publican sus autores, comprobados con su huella SHA-256 y sin
+        firmarlos con el certificado de SharkDown. Lo mismo vale para las versiones nuevas del motor
+        de descargas que SharkDown descarga para mantenerse al día.</li>
     </ul>
 
     <h2>Cómo se compila</h2>
@@ -57,32 +65,74 @@
 
     <h2>Privacidad</h2>
     <p>SharkDown no envía información a otros sistemas salvo en lo que explica su
-      <a href="privacidad.html">política de privacidad</a>: conectarse al sitio del enlace que pegas
-      para leerlo y descargarlo, y preguntar a GitHub al abrirse por versiones nuevas de yt-dlp y de
-      SharkDown.</p>
+      <a class="enlace-idioma" href="privacidad.html">política de privacidad</a>: conectarse al sitio del
+      enlace que pegas para leerlo y descargarlo, y preguntar a GitHub al abrirse por versiones nuevas
+      de su motor de descargas y de SharkDown.</p>
 
     <h2>Avisos</h2>
     <p>Si crees que un archivo firmado con el certificado de SharkDown no viene de este proyecto o se ha
       usado mal, avisa en <a href="https://github.com/KyoSharkCode/SharkDown/issues">GitHub</a>.</p>
-
-    <h2 lang="en">In English</h2>
-    <div lang="en">
-      <p><b>Status:</b> pending. SharkDown is applying for free code signing provided by SignPath.io,
-        with a certificate by SignPath Foundation. Until it is approved, releases are not signed.</p>
-      <p><b>What is signed:</b> <code>SharkDown.exe</code> and the installer of each release, built only
-        by GitHub Actions from the public repository, on a <code>vX.Y.Z</code> tag. Third-party programs
-        (yt-dlp, Deno, FFmpeg) are shipped as published by their authors, verified by their SHA-256, and
-        are not signed with this certificate.</p>
-      <p><b>Team roles:</b> committer and reviewer: KyoSumiVT (@KyoSharkCode); approver: KyoSumiVT.
-        Every signing request is approved manually. Team accounts must use multi-factor authentication.</p>
-      <p><b>Privacy:</b> this program does not transfer information to other networked systems except as
-        described in the <a href="privacidad.html">privacy policy</a>: connecting to the site of the link
-        the user pastes to read and download it, and asking GitHub on startup for new versions of yt-dlp
-        and SharkDown.</p>
-    </div>
+  </div>
   </div>
 
-  <footer>© 2026 KyoSumiVT · <a href="./">Descargar SharkDown</a> · <a href="privacidad.html">Privacidad</a></footer>
+  <div class="en">
+  <h1>Code signing policy</h1>
+  <p class="fecha">Last updated: December 16, 2026</p>
+
+  <div class="tarjeta">
+    <h2>Status</h2>
+    <p class="resumen"><b>Pending.</b> SharkDown is applying for free code signing provided by
+      <a href="https://signpath.io">SignPath.io</a>, with a certificate by
+      <a href="https://signpath.org">SignPath Foundation</a>. Until it is approved, releases are not
+      signed and Windows may show a warning when installing them.</p>
+
+    <h2>What is signed</h2>
+    <ul>
+      <li>The SharkDown executable (<code>SharkDown.exe</code>) and the installer
+        (<code>SharkDown-X.Y.Z-Setup.exe</code>) of each release published on
+        <a href="https://github.com/KyoSharkCode/SharkDown/releases">GitHub Releases</a>.</li>
+      <li>Only what is built from this project's code is signed. The programs by other authors that
+        come with SharkDown (its download engine and its audio and video converter, with their
+        <a href="https://github.com/KyoSharkCode/SharkDown/blob/main/licenses/LEEME.md">licenses</a>)
+        are shipped as their authors publish them, verified by their SHA-256 fingerprint and not
+        signed with SharkDown's certificate. The same goes for the new versions of the download engine
+        that SharkDown downloads to stay up to date.</li>
+    </ul>
+
+    <h2>How it is built</h2>
+    <ul>
+      <li>Everything that is signed is built by GitHub Actions, from the public code of the
+        <a href="https://github.com/KyoSharkCode/SharkDown">KyoSharkCode/SharkDown</a> repository, with
+        the <code>.github/workflows/build.yml</code> workflow. Nothing built on a personal computer is
+        ever signed.</li>
+      <li>Signing only happens when a version is published: a <code>vX.Y.Z</code> tag on the main
+        branch, which must match the project's version.</li>
+      <li>Every signing request is approved manually by an approver before the release is published.</li>
+    </ul>
+
+    <h2>Team and roles</h2>
+    <ul>
+      <li><b>Committer and reviewer:</b> KyoSumiVT (<a href="https://github.com/KyoSharkCode">@KyoSharkCode</a>).
+        Every change reaches the main branch through pull requests she reviews.</li>
+      <li><b>Approver:</b> KyoSumiVT.</li>
+    </ul>
+    <p>The team's accounts on GitHub and SignPath must use multi-factor authentication.</p>
+
+    <h2>Privacy</h2>
+    <p>This program does not transfer information to other networked systems except as described in
+      its <a class="enlace-idioma" href="privacidad.html">privacy policy</a>: connecting to the site of
+      the link you paste to read and download it, and asking GitHub on startup for new versions of its
+      download engine and of SharkDown.</p>
+
+    <h2>Reports</h2>
+    <p>If you think a file signed with SharkDown's certificate does not come from this project or has
+      been misused, report it on <a href="https://github.com/KyoSharkCode/SharkDown/issues">GitHub</a>.</p>
+  </div>
+  </div>
+
+  <footer>© 2026 KyoSumiVT · <a class="enlace-idioma" href="./"><span class="es">Descargar SharkDown</span><span class="en">Download SharkDown</span></a>
+    · <a class="enlace-idioma" href="privacidad.html"><span class="es">Privacidad</span><span class="en">Privacy</span></a></footer>
 </main>
+<script src="idioma.js"></script>
 </body>
 </html>

@@ -62,7 +62,9 @@ Si este archivo y una skill se contradicen, gana la skill y se corrige este arch
   FFmpeg/x264. Firma con SignPath solo si está configurado (docs/FIRMA.md). `cargo about` genera
   `licenses/crates-rust.html` (`about.toml`, `tools/licencias/crates.hbs`).
 - `web/` (Marea Nocturna, como SharkCut) se publica con `.github/workflows/pages.yml`.
-  `web/privacidad.html` repite `PRIVACIDAD.md`: cambiar los dos a la vez.
+  Todo va en español e inglés (`.es`/`.en`, botón ES/EN, `?lang=en`); las páginas hermanas
+  usan `idioma.js` y `texto.css` de SharkCut, y los enlaces `enlace-idioma` conservan el
+  idioma. `web/privacidad.html` repite `PRIVACIDAD.md`: cambiar los dos a la vez.
 - Novedades de cada versión: `docs/novedades/X.Y.Z.md`.
 
 ## Reglas
