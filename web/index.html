@@ -111,6 +111,9 @@
   .suite { text-align: center; }
   .suite p { margin: 0 0 22px; }
   .suite .enlace { display: block; margin-top: 22px; font-size: 14px; }
+  .apoyo { text-align: center; }
+  .apoyo p { color: var(--espuma); font-size: 15px; margin: 0 0 22px; }
+  .boton.oro { background: var(--oro); }
   footer { text-align: center; margin-top: 56px; font-size: 13px; line-height: 1.7; color: var(--espuma); }
   footer a { color: var(--bioluz); }
   .legal { max-width: 640px; margin: 10px auto 0; font-size: 12px; opacity: .85; }
@@ -146,8 +149,8 @@
     <h1>SharkDown</h1>
   </div>
   <p class="lema">
-    <span class="es">Descarga video y audio desde un enlace. Gratis para Windows 🦈🌊</span>
-    <span class="en">Download video and audio from a link. Free for Windows 🦈🌊</span>
+    <span class="es">Descarga video y audio desde un enlace, gratis para Windows 🦈📥</span>
+    <span class="en">Download video and audio from a link, free for Windows 🦈📥</span>
   </p>
 
   <section class="tarjeta">
@@ -272,6 +275,17 @@
     </a>
   </div>
 
+  <!-- Shown only if ENLACE_KOFI (in the script below) has an address. -->
+  <section class="apoyo" id="apoyo" hidden>
+    <h2><span class="es">Apoya SharkDown 💛</span><span class="en">Support SharkDown 💛</span></h2>
+    <p class="es">SharkDown es gratis y siempre lo será. Si te sirve, puedes apoyar en Ko-fi.</p>
+    <p class="en">SharkDown is free and always will be. If it helps you, you can support it on Ko-fi.</p>
+    <a class="boton oro" id="botonKofi" href="#" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#0A1030" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>
+      <span><span class="es">Apoyar en Ko-fi</span><span class="en">Support on Ko-fi</span></span>
+    </a>
+  </section>
+
   <footer>
     <span class="es">Hecho con 💙 por <b>@KyoSumiVT</b></span><span class="en">Made with 💙 by <b>@KyoSumiVT</b></span>
     <div class="botones-pie">
@@ -285,7 +299,7 @@
       </a>
       <a class="boton pequeno espuma" href="https://github.com/KyoSharkCode/SharkDown/blob/main/MARCA.md">
         <svg viewBox="0 0 24 24" fill="#0A1030" stroke="none"><path d="M2.75 18.76C7.79 17.56 14.75 12.28 21.23 3.4C18.35 7.96 16.91 13.48 18.83 18.76Z"/></svg>
-        <span><span class="es">Marca</span><span class="en">Brand</span></span>
+        <span><span class="es">Marca</span><span class="en">Trademark</span></span>
       </a>
     </div>
     <a href="privacidad.html"><span class="es">Privacidad</span><span class="en">Privacy</span></a> ·
@@ -315,6 +329,13 @@
   }
 
   const $ = (id) => document.getElementById(id);
+
+  // Ko-fi page. While it is empty, the «Apoya SharkDown» section stays hidden.
+  const ENLACE_KOFI = "https://ko-fi.com/kyosumi";
+  if (ENLACE_KOFI) {
+    $("botonKofi").href = ENLACE_KOFI;
+    $("apoyo").hidden = false;
+  }
 
   // Idioma: el que pida la dirección (?lang=en), si no el del navegador. No se guarda nada.
   let idioma = new URLSearchParams(location.search).get("lang") ||

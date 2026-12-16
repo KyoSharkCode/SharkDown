@@ -1,12 +1,11 @@
 # SharkDown
 
-Descarga video y audio desde un enlace, gratis y sin cuentas. Una app de la familia Shark
-para Windows, de código abierto y escrita en Rust (sin navegador embebido: un único
-`SharkDown.exe`).
+Descarga video y audio desde un enlace, sin cuentas. Una app de la familia Shark para
+Windows, gratuita y de código abierto, escrita en Rust (sin navegador embebido: se compila a
+un único `SharkDown.exe`).
 
-**Descarga:** [kyosharkcode.github.io/SharkDown](https://kyosharkcode.github.io/SharkDown/)
-o en [Releases](https://github.com/KyoSharkCode/SharkDown/releases).
-
+**[Descargar SharkDown](https://kyosharkcode.github.io/SharkDown/)** ·
+[Todas las versiones](https://github.com/KyoSharkCode/SharkDown/releases) ·
 [Reportar un error o proponer una idea](https://github.com/KyoSharkCode/SharkDown/issues)
 
 ## Qué hace
@@ -49,8 +48,9 @@ afiliado a YouTube ni a ningún otro sitio.
 
 Windows 10 u 11 de 64 bits. Descarga `SharkDown-X.Y.Z-Setup.exe` desde la
 [página de descarga](https://kyosharkcode.github.io/SharkDown/) y ejecútalo; no pide
-permisos de administrador. También hay una versión portable (`.zip`) que no se instala. Si Windows avisa («Windows protegió tu PC»), pulsa
-**Más información → Ejecutar de todas formas**: aún no tiene firma digital.
+permisos de administrador, y queda en la carpeta **SharkApps** del menú Inicio. También
+hay una versión portable (`.zip`) que no se instala. Si Windows avisa («Windows protegió tu
+PC»), pulsa **Más información → Ejecutar de todas formas**: aún no tiene firma digital.
 
 ## Preguntas frecuentes
 
@@ -73,13 +73,13 @@ Zenless Zone Zero, partidas multijugador con la comunidad y los lanzamientos del
 Fuera de cámara creo videojuegos y herramientas. Casi todas mis apps nacieron de algo que yo
 misma necesitaba como creadora de contenido y que no encontraba como quería, así que me puse
 a hacerlas. No soy desarrolladora: las ideo, las diseño y las pruebo, y están hechas con
-inteligencia artificial, con la ayuda de Zoe (Claude, de Anthropic). Así nació la familia
-Shark, apps creadas con cariño para que crear sea más fácil, más rápido y más divertido.
+inteligencia artificial, con la ayuda de Zoe (Claude, de Anthropic). Así nació SharkTools,
+una familia de apps creadas con cariño para que crear sea más fácil, más rápido y más
+divertido.
 
-Cada app se puede descargar por separado o todas juntas en la suite
-[SharkTools](https://github.com/KyoSharkCode/SharkTools). El código es abierto: puedes
-revisarlo y, si algo falla, contármelo en un *issue*. Si quieres saludarme, me encuentras
-en directo como KyoSumiVT. ¡Bienvenid@ a la manada! 💙
+Cada app se puede descargar por separado o todas juntas en la suite SharkTools. El código es
+abierto: puedes revisarlo y, si algo falla, contármelo en un *issue*. Si quieres saludarme,
+me encuentras en directo como KyoSumiVT. ¡Bienvenid@ a la manada! 💙
 
 ## Privacidad
 
@@ -103,8 +103,18 @@ cargo test
 - En Windows, `pwsh tools\herramientas.ps1 -Destino target\debug` descarga las
   herramientas (con sus huellas comprobadas) para probar con `cargo run`.
 - `installer/` (Inno Setup) y `.github/workflows/build.yml` arman y publican cada versión;
-  `web/` es la página de descarga. Cómo publicar: [docs/PLAN.md](docs/PLAN.md).
+  `web/` es la página de descarga.
 - El plan y las decisiones del proyecto están en [docs/PLAN.md](docs/PLAN.md).
+
+### Publicar una versión
+
+1. Sube la versión en `Cargo.toml` (y `Cargo.lock`) y escribe sus novedades en
+   `docs/novedades/X.Y.Z.md`.
+2. Con todo en `main`, crea la etiqueta `vX.Y.Z` sobre `main`.
+3. La compilación comprueba que la etiqueta coincide con la versión y crea la versión
+   «SharkDown X.Y.Z» en GitHub Releases, con sus novedades, `SharkDown-X.Y.Z-Setup.exe`,
+   `SharkDown-X.Y.Z-Windows.zip` y el código fuente de FFmpeg y x264. La página de descarga
+   y la actualización automática de SharkDown la encuentran ahí.
 
 ## Licencia
 
