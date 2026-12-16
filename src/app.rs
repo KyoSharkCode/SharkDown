@@ -63,6 +63,23 @@ struct Engine {
     changed: bool,
 }
 
+/// SharkDown's own update, once the user asks for it.
+#[derive(Clone, Debug, Default)]
+enum SelfUpdate {
+    #[default]
+    Idle,
+    /// Bytes received and total.
+    Downloading(u64, u64),
+    /// The installer, downloaded and checked: it runs once no download is going on.
+    Ready(PathBuf),
+    Failed(String),
+}
+
+/// Where the installer of a new SharkDown is downloaded.
+fn update_folder() -> Option<PathBuf> {
+    sharkdown::paths::data_dir().map(|dir| dir.join("actualizacion"))
+}
+
 pub struct SharkDownApp {
     settings: Settings,
     /// Why the settings could not be saved, if they could not.
@@ -73,6 +90,10 @@ pub struct SharkDownApp {
     /// A newer SharkDown, once it is known, and whether the user put the notice away.
     news: Arc<Mutex<Option<Release>>>,
     news_dismissed: bool,
+    /// This copy was installed with the installer, so it can update itself; a
+    /// portable copy sends the user to the web instead.
+    installed: bool,
+    self_update: Arc<Mutex<SelfUpdate>>,
     signals: Arc<Signals>,
     _instance: shell::Instance,
     thumbnails: Thumbnails,
@@ -113,6 +134,11 @@ impl SharkDownApp {
             update::apply_pending(&updated);
         }
         let tools = Tools::locate();
+        // The installer of the last update is not needed any more.
+        if let Some(folder) = update_folder() {
+            let _ = std::fs::remove_dir_all(folder);
+        }
+        let installed = std::env::current_exe().is_ok_and(|exe| update::installed_copy(&exe));
         let wake = ctx.clone();
         let downloads = Downloads::new(tools.clone(), settings.simultaneous, move || wake.request_repaint());
 
@@ -141,6 +167,8 @@ impl SharkDownApp {
             engine,
             news,
             news_dismissed: false,
+            installed,
+            self_update: Arc::default(),
             signals,
             _instance: instance,
             thumbnails: Thumbnails::new(ctx),
@@ -378,6 +406,7 @@ impl SharkDownApp {
             return;
         }
         let Some(release) = self.news.lock().ok().and_then(|news| news.clone()) else { return };
+        let state = self.self_update.lock().map(|state| state.clone()).unwrap_or_default();
         egui::Frame::new()
             .fill(theme::PANEL)
             .stroke(egui::Stroke::new(1.0, theme::ACENTO))
@@ -389,23 +418,114 @@ impl SharkDownApp {
                     ui.vertical(|ui| {
                         let title = trf("SharkDown {} ya está disponible", "SharkDown {} is out", &[&release.version]);
                         ui.label(RichText::new(title).font(theme::bold(14.0)).color(theme::TEXTO));
-                        let hint = tr("Descárgala desde su página; tus ajustes se mantienen.", "Get it from its page; your settings stay.");
-                        ui.label(small(hint, theme::TEXTO_SECUNDARIO));
+                        let (hint, color) = match &state {
+                            _ if !self.installed => (
+                                tr("Descárgala desde su página; tus ajustes se mantienen.", "Get it from its page; your settings stay.").to_string(),
+                                theme::TEXTO_SECUNDARIO,
+                            ),
+                            SelfUpdate::Idle => (
+                                tr(
+                                    "Se descarga, se instala y SharkDown vuelve a abrirse. Tus ajustes se quedan.",
+                                    "It downloads, installs and SharkDown opens again. Your settings stay.",
+                                )
+                                .to_string(),
+                                theme::TEXTO_SECUNDARIO,
+                            ),
+                            SelfUpdate::Downloading(received, total) => {
+                                let percent = if *total > 0 { received * 100 / total } else { 0 };
+                                (
+                                    trf("Descargando la actualización… {} %", "Downloading the update… {} %", &[&percent.to_string()]),
+                                    theme::TEXTO_SECUNDARIO,
+                                )
+                            }
+                            SelfUpdate::Ready(_) => (
+                                tr(
+                                    "Lista: se instalará en cuanto terminen tus descargas.",
+                                    "Ready: it will install as soon as your downloads finish.",
+                                )
+                                .to_string(),
+                                theme::TEXTO_SECUNDARIO,
+                            ),
+                            SelfUpdate::Failed(error) => (error.clone(), theme::ERROR),
+                        };
+                        ui.add(egui::Label::new(small(hint, color)).wrap());
+                        if let SelfUpdate::Downloading(received, total) = state {
+                            let fraction = (total > 0).then(|| received as f32 / total as f32);
+                            ui.add_space(4.0);
+                            widgets::progress(ui, 260.0, fraction, theme::ACENTO);
+                        }
                     });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if widgets::text_button(ui, tr("Ahora no", "Not now"), theme::TEXTO_SECUNDARIO).clicked() {
+                        let busy = matches!(state, SelfUpdate::Downloading(..) | SelfUpdate::Ready(_));
+                        if !busy && widgets::text_button(ui, tr("Ahora no", "Not now"), theme::TEXTO_SECUNDARIO).clicked() {
                             self.news_dismissed = true;
                         }
                         if !release.page.is_empty() && widgets::button(ui, tr("Novedades", "What's new"), ButtonKind::Plain, true).clicked() {
                             Self::open_url(ui, &release.page);
                         }
-                        if widgets::button(ui, tr("Descargar", "Download"), ButtonKind::Primary, true).clicked() {
-                            Self::open_url(ui, WEB);
+                        if !self.installed {
+                            if widgets::button(ui, tr("Descargar", "Download"), ButtonKind::Primary, true).clicked() {
+                                Self::open_url(ui, WEB);
+                            }
+                        } else if !busy && widgets::button(ui, tr("Actualizar", "Update"), ButtonKind::Primary, true).clicked() {
+                            self.start_self_update(ui.ctx(), release.clone());
                         }
                     });
                 });
             });
         ui.add_space(12.0);
+    }
+
+    /// Downloads and checks the installer of `release` in the background.
+    fn start_self_update(&self, ctx: &egui::Context, release: Release) {
+        let Some(folder) = update_folder() else {
+            if let Ok(mut state) = self.self_update.lock() {
+                *state = SelfUpdate::Failed(tr("No hay carpeta donde guardar la actualización.", "There is no folder to save the update in.").into());
+            }
+            return;
+        };
+        if let Ok(mut state) = self.self_update.lock() {
+            *state = SelfUpdate::Downloading(0, 0);
+        }
+        let (shared, wake) = (self.self_update.clone(), ctx.clone());
+        std::thread::spawn(move || {
+            let report = |state: SelfUpdate| {
+                if let Ok(mut shared) = shared.lock() {
+                    *shared = state;
+                }
+                wake.request_repaint();
+            };
+            let mut last = 0;
+            let result = update::download_installer(&Http::new(), &Server::from_env(), &release, &folder, |received, total| {
+                // About a hundred steps, so the bar moves without repainting for every piece.
+                if received == total || received - last >= (total / 100).max(1) {
+                    last = received;
+                    report(SelfUpdate::Downloading(received, total));
+                }
+            });
+            report(match result {
+                Ok(file) => SelfUpdate::Ready(file),
+                Err(error) => SelfUpdate::Failed(error),
+            });
+        });
+    }
+
+    /// Once the installer is ready and no download is going on, it takes over:
+    /// SharkDown closes and the installer opens it again when it finishes.
+    fn finish_self_update(&mut self, ctx: &egui::Context) {
+        if self.downloads.active() > 0 {
+            return;
+        }
+        let Ok(mut state) = self.self_update.lock() else { return };
+        let SelfUpdate::Ready(installer) = &*state else { return };
+        match update::start_installer(installer) {
+            Ok(()) => {
+                drop(state);
+                self.closing = true;
+                ctx.send_viewport_cmd(ViewportCommand::Close);
+            }
+            Err(error) => *state = SelfUpdate::Failed(error),
+        }
     }
 
     fn missing_tools(&self, ui: &mut Ui) {
@@ -1101,6 +1221,7 @@ impl eframe::App for SharkDownApp {
             ctx.send_viewport_cmd(ViewportCommand::RequestUserAttention(egui::UserAttentionType::Informational));
         }
         self.was_active = active;
+        self.finish_self_update(ctx);
     }
 
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {

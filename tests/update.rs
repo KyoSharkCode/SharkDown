@@ -50,6 +50,19 @@ fn release(server: &str, repo: &str, tag: &str, assets: &[(&str, usize)]) -> Vec
     format!(r#"{{"tag_name":"{tag}","html_url":"{server}/{repo}/releases/tag/{tag}","assets":[{}]}}"#, assets.join(",")).into_bytes()
 }
 
+/// Publishes SharkDown 99.0.0 with `installer`, for which GitHub gives `digest`.
+fn publish_sharkdown(address: &str, routes: &Routes, installer: &[u8], digest: Option<&str>, host: &str) {
+    let name = "SharkDown-99.0.0-Setup.exe";
+    let digest = digest.map(|hash| format!(r#","digest":"sha256:{hash}""#)).unwrap_or_default();
+    let json = format!(
+        r#"{{"tag_name":"v99.0.0","html_url":"{address}/KyoSharkCode/SharkDown/releases/tag/v99.0.0","assets":[{{"name":"{name}","size":{}{digest},"browser_download_url":"{host}/KyoSharkCode/SharkDown/releases/download/v99.0.0/{name}"}}]}}"#,
+        installer.len()
+    );
+    let mut routes = routes.lock().unwrap();
+    routes.insert("/repos/KyoSharkCode/SharkDown/releases/latest".into(), json.into_bytes());
+    routes.insert(format!("/KyoSharkCode/SharkDown/releases/download/v99.0.0/{name}"), installer.to_vec());
+}
+
 fn temp(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("sharkdown-update-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -132,4 +145,50 @@ fn tells_about_a_new_version_of_sharkdown() {
     // No release yet: GitHub answers 404.
     routes.lock().unwrap().clear();
     assert!(update::sharkdown_update(&http, &server).is_err());
+}
+
+#[test]
+fn downloads_the_installer_of_a_new_sharkdown_and_checks_it() {
+    let (address, routes) = serve();
+    let server = Server::single(&address);
+    let http = Http::new();
+    let installer = vec![7u8; 300_000];
+    publish_sharkdown(&address, &routes, &installer, Some(&net::sha256(&installer)), &address);
+    let release = update::sharkdown_update(&http, &server).unwrap().unwrap();
+    let folder = temp("instalador");
+    let mut seen = Vec::new();
+    let file = update::download_installer(&http, &server, &release, &folder, |received, total| seen.push((received, total))).unwrap();
+    assert_eq!(std::fs::read(&file).unwrap(), installer);
+    assert_eq!(seen.first(), Some(&(0, 300_000)));
+    assert_eq!(seen.last(), Some(&(300_000, 300_000)));
+
+    // Already downloaded and correct: it is not asked for again.
+    routes.lock().unwrap().retain(|path, _| path.starts_with("/repos/"));
+    assert_eq!(update::download_installer(&http, &server, &release, &folder, |_, _| {}).unwrap(), file);
+}
+
+#[test]
+fn an_installer_that_cannot_be_checked_is_not_used() {
+    let (address, routes) = serve();
+    let server = Server::single(&address);
+    let http = Http::new();
+    let installer = b"instalador".to_vec();
+    let folder = temp("instalador-malo");
+
+    // Its fingerprint does not match.
+    publish_sharkdown(&address, &routes, &installer, Some(&"0".repeat(64)), &address);
+    let release = update::sharkdown_update(&http, &server).unwrap().unwrap();
+    assert!(update::download_installer(&http, &server, &release, &folder, |_, _| {}).is_err());
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 0, "nothing is left behind");
+
+    // GitHub gives no fingerprint.
+    publish_sharkdown(&address, &routes, &installer, None, &address);
+    let release = update::sharkdown_update(&http, &server).unwrap().unwrap();
+    assert!(update::download_installer(&http, &server, &release, &folder, |_, _| {}).is_err());
+
+    // It comes from somewhere else.
+    publish_sharkdown(&address, &routes, &installer, Some(&net::sha256(&installer)), "http://127.0.0.1:9");
+    let release = update::sharkdown_update(&http, &server).unwrap().unwrap();
+    assert!(update::download_installer(&http, &server, &release, &folder, |_, _| {}).is_err());
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 0);
 }

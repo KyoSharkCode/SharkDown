@@ -68,6 +68,18 @@ impl Http {
     /// and this SHA-256. The data goes to a `.parcial` file first, so a file with the
     /// final name is always complete and verified.
     pub fn download(&self, url: &str, destination: &Path, size: u64, sha256: &str) -> Result<(), String> {
+        self.download_with_progress(url, destination, size, sha256, |_| {})
+    }
+
+    /// Like [`Http::download`], telling `progress` the bytes received so far.
+    pub fn download_with_progress(
+        &self,
+        url: &str,
+        destination: &Path,
+        size: u64,
+        sha256: &str,
+        mut progress: impl FnMut(u64),
+    ) -> Result<(), String> {
         let disk = |error: std::io::Error| trf("No se pudo guardar la descarga: {}", "Could not save the download: {}", &[&error.to_string()]);
         let corrupt = |detail: &str| trf("La descarga no es correcta ({}). Inténtalo de nuevo.", "The download is not right ({}). Try again.", &[detail]);
         if let Some(folder) = destination.parent() {
@@ -92,6 +104,7 @@ impl Http {
                 }
                 hasher.update(&buffer[..count]);
                 file.write_all(&buffer[..count]).map_err(disk)?;
+                progress(received);
             }
             file.flush().map_err(disk)?;
             if received != size {
@@ -126,6 +139,20 @@ fn hex(bytes: &[u8]) -> String {
 /// SHA-256 of some bytes, in lowercase hexadecimal.
 pub fn sha256(bytes: &[u8]) -> String {
     hex(&Sha256::digest(bytes))
+}
+
+/// SHA-256 of a file, read in pieces; `None` if it cannot be read.
+pub fn file_sha256(path: &Path) -> Option<String> {
+    let mut file = fs::File::open(path).ok()?;
+    let mut hasher = Sha256::new();
+    let mut buffer = vec![0u8; 256 * 1024];
+    loop {
+        let count = file.read(&mut buffer).ok()?;
+        if count == 0 {
+            return Some(hex(&hasher.finalize()));
+        }
+        hasher.update(&buffer[..count]);
+    }
 }
 
 /// `C:\x\yt-dlp.exe` + `.nuevo` → `C:\x\yt-dlp.exe.nuevo`.
