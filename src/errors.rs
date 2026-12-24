@@ -2,6 +2,8 @@
 
 use crate::i18n::tr;
 
+const PERMISSION_WORDS: &[&str] = &["permission denied", "[errno 13]", "[winerror 5]", "access is denied"];
+
 /// Rules in order: the first one whose words appear in the error decides the message.
 fn rules() -> [(&'static [&'static str], &'static str); 14] {
     [
@@ -63,13 +65,8 @@ fn rules() -> [(&'static [&'static str], &'static str); 14] {
             &["no space left on device", "[errno 28]", "[winerror 112]"],
             tr("No queda espacio en el disco.", "There is no space left on the disk."),
         ),
-        (
-            &["permission denied", "[errno 13]", "[winerror 5]", "access is denied"],
-            tr(
-                "No se puede escribir en la carpeta de descargas. Elige otra en Ajustes.",
-                "The downloads folder cannot be written to. Choose another one in Settings.",
-            ),
-        ),
+        // Its message depends on the folder Windows refused: see `permission_message`.
+        (PERMISSION_WORDS, ""),
         (
             &["getaddrinfo", "network is unreachable", "timed out", "temporary failure in name resolution", "unable to download webpage", "unable to download api page", "urlopen error", "connection reset"],
             tr("No se pudo conectar. Revisa tu conexión a internet.", "Could not connect. Check your internet connection."),
@@ -82,6 +79,9 @@ pub fn friendly(stderr: &str) -> String {
     let lower = stderr.to_lowercase();
     for (words, message) in rules() {
         if words.iter().any(|word| lower.contains(word)) {
+            if message.is_empty() {
+                return permission_message(stderr);
+            }
             return message.to_string();
         }
     }
@@ -98,6 +98,36 @@ pub fn friendly(stderr: &str) -> String {
         .unwrap_or_else(|| tr("La descarga falló.", "The download failed.").into())
 }
 
+/// The folder of the file Windows did not let yt-dlp write, from Python's message:
+/// `[Errno 13] Permission denied: 'C:\\Windows\\System32\\tmp1.tmp'`.
+fn denied_folder(stderr: &str) -> Option<String> {
+    let line = stderr.lines().rev().find(|line| {
+        let lower = line.to_lowercase();
+        PERMISSION_WORDS.iter().any(|word| lower.contains(word))
+    })?;
+    let quoted = line.rsplit_once('\'')?.0;
+    let file = quoted.rsplit_once('\'')?.1.replace("\\\\", "\\");
+    // The folder is what comes before the last separator (by hand: on Linux, where the
+    // tests also run, `\\` is not a separator for `Path`).
+    let folder = file.rsplit_once(['\\', '/'])?.0.trim_end_matches(['\\', '/']);
+    (!folder.is_empty()).then(|| folder.to_string())
+}
+
+fn permission_message(stderr: &str) -> String {
+    match denied_folder(stderr) {
+        Some(folder) => crate::i18n::trf(
+            "Windows no deja que SharkDown escriba en «{}». Si es tu carpeta de descargas, elige otra en «Guardar en».",
+            "Windows does not let SharkDown write to «{}». If it is your download folder, choose another one in «Save to».",
+            &[&folder],
+        ),
+        None => tr(
+            "Windows no deja que SharkDown escriba donde lo necesita. Si pasa con tu carpeta de descargas, elige otra en «Guardar en».",
+            "Windows does not let SharkDown write where it needs to. If it happens with your download folder, choose another one in «Save to».",
+        )
+        .into(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -110,6 +140,16 @@ mod tests {
         assert!(friendly("ERROR: [youtube] abc: Video unavailable").contains("no está disponible"));
         assert!(friendly("ERROR: unable to download video data: HTTP Error 403: Forbidden").contains("rechazó"));
         assert!(friendly("ERROR: [Errno 28] No space left on device").contains("espacio"));
+    }
+
+    #[test]
+    fn a_refused_folder_is_named() {
+        crate::i18n::set_language(crate::i18n::Language::Spanish);
+        let message = friendly("[info] Testing format 616\nERROR: [Errno 13] Permission denied: 'C:\\\\Windows\\\\System32\\\\tmpx87gtn_a.tmp'");
+        assert!(message.contains("«C:\\Windows\\System32»"), "{message}");
+        let message = friendly("ERROR: unable to open for writing: [WinError 5] Acceso denegado: 'R:\\\\Videos\\\\x.mp4.part'");
+        assert!(message.contains("«R:\\Videos»"), "{message}");
+        assert!(friendly("ERROR: Permission denied").contains("donde lo necesita"));
     }
 
     #[test]

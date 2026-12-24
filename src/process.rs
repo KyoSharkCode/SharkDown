@@ -5,10 +5,23 @@
 //! them too. No console window opens.
 
 use std::io::{self, Read};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStderr, ChildStdout, Command, ExitStatus, Stdio};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
+
+/// The folder the programs SharkDown starts work in: one of the user's own, where
+/// they can always write. yt-dlp leaves files in its working folder (it tries some
+/// YouTube formats by writing a little of them to a temporary file there), and the
+/// folder SharkDown itself was started in can be one nobody may write to, such as
+/// `C:\Windows\System32` or `C:\Program Files\SharkDown`.
+pub fn work_dir() -> PathBuf {
+    let dir = std::env::temp_dir().join("SharkDown");
+    match std::fs::create_dir_all(&dir) {
+        Ok(()) => dir,
+        Err(_) => std::env::temp_dir(),
+    }
+}
 
 /// A running program.
 pub struct Process {
@@ -28,8 +41,10 @@ pub struct Output {
 impl Process {
     /// Starts `program` with `args`, with its output piped.
     pub fn spawn(program: &Path, args: &[String]) -> io::Result<(Process, ChildStdout, ChildStderr)> {
+        // Absolute, as it is looked up from the new working folder.
+        let program = std::path::absolute(program).unwrap_or_else(|_| program.to_path_buf());
         let mut command = Command::new(program);
-        command.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        command.args(args).current_dir(work_dir()).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
