@@ -40,7 +40,9 @@ fn exists(file: &Path) -> bool {
 /// The tools folder installed with SharkDown.
 pub fn bundled_dir() -> Option<PathBuf> {
     if let Some(dir) = std::env::var_os(TOOLS_DIR_VAR).filter(|dir| !dir.is_empty()) {
-        return Some(PathBuf::from(dir));
+        // Absolute: yt-dlp runs in another working folder (see `process::work_dir`).
+        let dir = PathBuf::from(dir);
+        return Some(std::path::absolute(&dir).unwrap_or(dir));
     }
     Some(std::env::current_exe().ok()?.parent()?.join(TOOLS_DIR))
 }

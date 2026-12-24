@@ -177,3 +177,17 @@ fn a_missing_engine_fails_clearly() {
     let job = wait_for(&downloads, id, |job| job.status == Status::Failed);
     assert!(job.error.unwrap().contains("motor"));
 }
+
+#[test]
+fn the_engine_works_in_a_folder_it_can_write_to() {
+    // yt-dlp writes test files to its working folder; SharkDown's own one can be
+    // C:\Windows\System32, so the engine always starts in the user's temporary folder.
+    let folder = temp("directorio");
+    let note = folder.join("directorio.txt");
+    std::env::set_var("SHARKDOWN_MOCK_DIRECTORIO", &note);
+    assert!(downloads::ytdlp_version(&mock()).is_some());
+    std::env::remove_var("SHARKDOWN_MOCK_DIRECTORIO");
+    let started_in = std::fs::read_to_string(&note).unwrap();
+    assert_eq!(std::path::Path::new(&started_in), sharkdown::process::work_dir());
+    assert!(sharkdown::process::work_dir().starts_with(std::env::temp_dir()));
+}

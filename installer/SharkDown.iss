@@ -76,8 +76,8 @@ Type: files; Name: "{autoprograms}\SharkDown.lnk"
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{group}\SharkDown"; Filename: "{app}\SharkDown.exe"; AppUserModelID: "KyoSumiVT.SharkDown"
-Name: "{autodesktop}\SharkDown"; Filename: "{app}\SharkDown.exe"; AppUserModelID: "KyoSumiVT.SharkDown"; Tasks: escritorio
+Name: "{group}\SharkDown"; Filename: "{app}\SharkDown.exe"; WorkingDir: "{app}"; AppUserModelID: "KyoSumiVT.SharkDown"
+Name: "{autodesktop}\SharkDown"; Filename: "{app}\SharkDown.exe"; WorkingDir: "{app}"; AppUserModelID: "KyoSumiVT.SharkDown"; Tasks: escritorio
 
 [UninstallDelete]
 ; El yt-dlp que SharkDown actualizó por su cuenta (en su carpeta de datos). Los ajustes se

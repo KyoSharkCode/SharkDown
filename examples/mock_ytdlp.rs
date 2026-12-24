@@ -3,7 +3,8 @@
 //!
 //! What it does depends on the link: `fail`, `slow`, `playlist` or `pause`
 //! anywhere in it. If `SHARKDOWN_MOCK_ARGS` names a file, it writes the arguments
-//! it received there, one per line.
+//! it received there, one per line. If `SHARKDOWN_MOCK_DIRECTORIO` names a file, it
+//! writes the folder it was started in there.
 
 use std::io::Write;
 use std::path::PathBuf;
@@ -13,6 +14,9 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if let Some(file) = std::env::var_os("SHARKDOWN_MOCK_ARGS") {
         let _ = std::fs::write(file, args.join("\n"));
+    }
+    if let (Some(file), Ok(dir)) = (std::env::var_os("SHARKDOWN_MOCK_DIRECTORIO"), std::env::current_dir()) {
+        let _ = std::fs::write(file, dir.display().to_string());
     }
     if args.iter().any(|a| a == "--version") {
         println!("2099.01.01");

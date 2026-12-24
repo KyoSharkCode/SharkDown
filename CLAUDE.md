@@ -28,7 +28,9 @@ Si este archivo y una skill se contradicen, gana la skill y se corrige este arch
   - `downloads.rs`: la cola (hasta N a la vez), hilos que siguen cada proceso, cancelar,
     reintentar, quitar; `fetch_info` y `ytdlp_version`.
   - `process.rs`: lanzar programas sin consola y terminarlos con todo lo que lanzaron
-    (objetos de trabajo en Windows).
+    (objetos de trabajo en Windows). Arrancan en `process::work_dir()` (`%TEMP%\SharkDown`):
+    yt-dlp escribe archivos de prueba en su carpeta de trabajo, y la de SharkDown puede
+    ser `C:\Windows\System32` o `Program Files` (fallo de la 0.1.2 con YouTube).
   - `errors.rs`: errores de yt-dlp → mensajes comprensibles en los dos idiomas.
   - `info.rs`: el JSON de `--dump-single-json`.
   - `settings.rs` (`ajustes.txt`, clave=valor), `paths.rs`, `tools.rs`, `i18n.rs`.
