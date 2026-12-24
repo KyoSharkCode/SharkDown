@@ -40,7 +40,8 @@ Si este archivo y una skill se contradicen, gana la skill y se corrige este arch
     actualización propia: con «Actualizar», el `-Setup.exe` de la release, comprobado con
     el `digest` SHA-256 de GitHub, se descarga en `<datos>\actualizacion` y se instala en
     silencio (solo en una copia instalada, con `unins000.exe` al lado; la portable va a la
-    web). `version.rs`: comparar versiones. `SHARKDOWN_SERVIDOR`
+    web). La versión nueva se busca al abrir y con «Buscar versión nueva» (Ajustes → Acerca
+    de), por si SharkDown pasa mucho tiempo abierta. `version.rs`: comparar versiones. `SHARKDOWN_SERVIDOR`
     apunta ambas a un servidor local en `tests/update.rs`.
 - La ventana (binario `SharkDown`, eframe/egui como SharkTools):
   - `main.rs`: una sola copia, icono y tamaño de la ventana.

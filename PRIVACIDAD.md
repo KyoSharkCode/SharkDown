@@ -29,8 +29,8 @@ SharkDown solo se conecta en estos casos:
    descargas y, si hay
    una nueva, la descarga de su repositorio oficial y comprueba su huella SHA-256 antes
    de usarla.
-3. **Para buscar versiones nuevas de SharkDown.** Al abrirse, pregunta a GitHub
-   (`api.github.com`) cuál es la última versión publicada y, si hay una nueva, te avisa.
+3. **Para buscar versiones nuevas de SharkDown.** Al abrirse (y cuando pulsas «Buscar
+   versión nueva» en Ajustes), pregunta a GitHub (`api.github.com`) cuál es la última versión publicada y, si hay una nueva, te avisa.
    Si pulsas «Actualizar», descarga su instalador de GitHub (`github.com`), comprueba su
    huella SHA-256 y lo instala. Sin tu clic no descarga nada.
 4. **Al abrir enlaces.** Si pulsas un enlace (GitHub, la página de SharkDown, las
