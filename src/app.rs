@@ -75,6 +75,42 @@ enum SelfUpdate {
     Failed(String),
 }
 
+/// The last look for a new SharkDown: on opening, and with «Buscar versión nueva».
+#[derive(Clone, Debug, Default)]
+enum NewsCheck {
+    #[default]
+    Idle,
+    Checking,
+    UpToDate,
+    /// This version is out: the notice with «Actualizar» is on the main page.
+    Found(String),
+    Failed(String),
+}
+
+/// Looks for a new SharkDown in the background; a new one goes to `news`.
+fn check_news(news: Arc<Mutex<Option<Release>>>, check: Arc<Mutex<NewsCheck>>, ctx: egui::Context) {
+    if let Ok(mut check) = check.lock() {
+        *check = NewsCheck::Checking;
+    }
+    std::thread::spawn(move || {
+        let outcome = match update::sharkdown_update(&Http::new(), &Server::from_env()) {
+            Ok(Some(release)) => {
+                let version = release.version.clone();
+                if let Ok(mut news) = news.lock() {
+                    *news = Some(release);
+                }
+                NewsCheck::Found(version)
+            }
+            Ok(None) => NewsCheck::UpToDate,
+            Err(error) => NewsCheck::Failed(error),
+        };
+        if let Ok(mut check) = check.lock() {
+            *check = outcome;
+        }
+        ctx.request_repaint();
+    });
+}
+
 /// Where the installer of a new SharkDown is downloaded.
 fn update_folder() -> Option<PathBuf> {
     sharkdown::paths::data_dir().map(|dir| dir.join("actualizacion"))
@@ -90,6 +126,7 @@ pub struct SharkDownApp {
     /// A newer SharkDown, once it is known, and whether the user put the notice away.
     news: Arc<Mutex<Option<Release>>>,
     news_dismissed: bool,
+    news_check: Arc<Mutex<NewsCheck>>,
     /// This copy was installed with the installer, so it can update itself; a
     /// portable copy sends the user to the web instead.
     installed: bool,
@@ -144,16 +181,10 @@ impl SharkDownApp {
 
         let engine = Arc::new(Mutex::new(Engine::default()));
         check_engine(engine.clone(), tools.clone(), ctx.clone());
+        // A new SharkDown is looked for on opening, and again with «Buscar versión nueva».
         let news = Arc::new(Mutex::new(None));
-        let (found, wake) = (news.clone(), ctx.clone());
-        std::thread::spawn(move || {
-            if let Ok(Some(release)) = update::sharkdown_update(&Http::new(), &Server::from_env()) {
-                if let Ok(mut news) = found.lock() {
-                    *news = Some(release);
-                }
-                wake.request_repaint();
-            }
-        });
+        let news_check = Arc::new(Mutex::new(NewsCheck::Idle));
+        check_news(news.clone(), news_check.clone(), ctx.clone());
 
         let signals = Arc::new(Signals::default());
         instance.listen(signals.clone(), ctx.clone());
@@ -167,6 +198,7 @@ impl SharkDownApp {
             engine,
             news,
             news_dismissed: false,
+            news_check,
             installed,
             self_update: Arc::default(),
             signals,
@@ -1086,6 +1118,7 @@ impl SharkDownApp {
                     let line = trf("Versión {} · © 2026 KyoSumiVT", "Version {} · © 2026 KyoSumiVT", &[env!("CARGO_PKG_VERSION")]);
                     ui.label(small(line, theme::TEXTO_SECUNDARIO));
                 });
+                self.news_status(ui);
                 let texts = [
                     tr(
                         "Software libre bajo la licencia GPL 3.0. El nombre, el logotipo y el icono son una marca de KyoSumiVT y no entran en la GPL.",
@@ -1143,6 +1176,34 @@ impl SharkDownApp {
                 self.page = Page::Main;
             }
             ui.add_space(8.0);
+        });
+    }
+
+    /// «Buscar versión nueva» and what the last look found.
+    fn news_status(&mut self, ui: &mut Ui) {
+        let check = self.news_check.lock().map(|check| check.clone()).unwrap_or_default();
+        ui.horizontal_wrapped(|ui| {
+            let checking = matches!(check, NewsCheck::Checking);
+            if widgets::button(ui, tr("Buscar versión nueva", "Check for a new version"), ButtonKind::Plain, !checking).clicked() {
+                // A notice put away with «Ahora no» comes back if there is a new version.
+                self.news_dismissed = false;
+                check_news(self.news.clone(), self.news_check.clone(), ui.ctx().clone());
+            }
+            let (text, color) = match check {
+                NewsCheck::Idle => return,
+                NewsCheck::Checking => (tr("Buscando una versión nueva…", "Looking for a new version…").to_string(), theme::TEXTO_SECUNDARIO),
+                NewsCheck::UpToDate => (tr("Tienes la última versión.", "You have the latest version.").to_string(), theme::OK),
+                NewsCheck::Found(version) => (
+                    trf(
+                        "SharkDown {} ya está disponible: pulsa «Actualizar» en el aviso de la página principal.",
+                        "SharkDown {} is out: click «Update» in the notice on the main page.",
+                        &[&version],
+                    ),
+                    theme::ACENTO,
+                ),
+                NewsCheck::Failed(error) => (trf("No se pudo buscar: {}", "Could not check: {}", &[&error]), theme::AVISO),
+            };
+            ui.add(egui::Label::new(RichText::new(text).color(color)).wrap());
         });
     }
 
