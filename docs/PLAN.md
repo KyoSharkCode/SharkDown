@@ -20,6 +20,8 @@ la familia Shark: Rust, interfaz nativa, instalador y SharkTools.
 | Pausas | En listas: `--sleep-requests 1 --sleep-interval 3 --max-sleep-interval 8`. Reintentos con espera creciente (`--retry-sleep exp=2:60`). Una pausa de **más de 30 s** se avisa en la descarga pausada. |
 | Etapa | Sale como versión estable (sin «Acceso anticipado»), después de que Kyo pruebe el instalador con descargas reales. |
 | Icono | Base de la familia (cuadro azul abisal con borde de color propio) con un **pez y una flecha hacia abajo**. |
+| Actualizaciones | yt-dlp se pone al día solo al abrir. SharkDown busca versión nueva al abrir y con «Buscar versión nueva» (Ajustes → Acerca de); con «Actualizar» descarga su `-Setup.exe`, lo comprueba con el SHA-256 de GitHub y se instala sola. También se actualiza desde SharkTools. |
+| Publicación | Kyo crea la etiqueta `vX.Y.Z` sobre `main` y el CI publica la versión. Claude prepara cada cambio en un PR y lo fusiona solo cuando Kyo lo dice. |
 
 ## Fases
 
@@ -35,14 +37,19 @@ la familia Shark: Rust, interfaz nativa, instalador y SharkTools.
    exige); actualización automática de yt-dlp; aviso de versión nueva de SharkDown;
    compilación y publicación en GitHub Actions; hueco preparado para la firma (SignPath),
    como en SharkCut. *Hecho:* `installer/SharkDown.iss`, `tools/herramientas.ps1`
-   (versiones y huellas SHA-256 fijadas), `.github/workflows/build.yml` (al publicar una
-   versión en GitHub Releases, añade el instalador, el `.zip` y el código fuente de FFmpeg
-   y x264), `src/update.rs` y `licenses/`.
+   (versiones y huellas SHA-256 fijadas), `.github/workflows/build.yml` (una etiqueta
+   `vX.Y.Z` crea la versión con el instalador, el `.zip` y el código fuente de FFmpeg y
+   x264), `src/update.rs` (desde la 0.1.2, SharkDown también se actualiza sola) y
+   `licenses/`.
 4. **Página de descarga** — `web/` en Marea Nocturna, publicada sola en GitHub Pages
    (`.github/workflows/pages.yml`). *Hecho:* `index.html` (consulta la última versión a
    GitHub), `privacidad.html` y `firma.html`.
 5. **SharkTools** — entrada en `catalogo.json` (repo SharkTools) con el `AppId` del
-   instalador y los textos en los dos idiomas.
+   instalador y los textos en los dos idiomas. *Hecho* (desde el repo de SharkTools: la
+   entrada y la tabla de su README se cambian allí, no desde aquí).
+
+Las cinco fases están hechas. Después llegó la unificación con las reglas de la familia
+(skills `sharktools-familia` y `sharktools-diseno`), en la 0.1.2.
 
 ## Cómo se comporta con los sitios
 
@@ -65,12 +72,70 @@ la familia Shark: Rust, interfaz nativa, instalador y SharkTools.
    15 minutos). La página de descarga y la actualización automática de SharkDown la
    encuentran en cuanto está.
 
+## Versiones publicadas
+
+- **0.1.0** — primera versión (fases 1 a 4).
+- **0.1.1** — videos verticales en su calidad real: la calidad se mide por el lado corto
+  (`-S res:N`).
+- **0.1.2** — opciones recordadas, carpetas guardadas, portada cuadrada y metadatos en
+  el audio, aviso al terminar, actualización propia, carpeta SharkApps, «Acerca de» y la
+  unificación con la familia.
+- **0.1.3** — YouTube vuelve a funcionar (ver «Lo aprendido»: la carpeta de trabajo).
+- **0.1.4** — botón «Buscar versión nueva». Primera actualización automática real,
+  desde la 0.1.3, comprobada por Kyo.
+
+## Lo aprendido
+
+- **La carpeta de trabajo del motor.** yt-dlp prueba algunos formatos de YouTube
+  escribiendo un archivo temporal en su carpeta de trabajo (`get_output_path('temp')` es
+  «.» en Windows sin `-P`). La de SharkDown puede ser `C:\Windows\System32` o
+  `Program Files`: en la 0.1.2 todo enlace de YouTube fallaba con «[Errno 13] Permission
+  denied». Por eso `process::work_dir()` (`%TEMP%\SharkDown`). En Linux no se reproduce
+  sin `--windows-filenames`.
+- **Rust estable nuevo.** El CI usa la Rust estable del día, y una versión nueva de Clippy
+  puede convertir en error algo que antes pasaba (Rust 1.101 con `bool::then`, que paró
+  la etiqueta `v0.1.4`). Antes de pedir una etiqueta: `rustup update stable` y Clippy en
+  Linux y para Windows.
+- **Una etiqueta que no compila.** Se arregla con un PR. Kyo borra la versión **y** la
+  etiqueta (borrar la versión no borra la etiqueta, en https://github.com/KyoSharkCode/SharkDown/tags)
+  y la vuelve a crear sobre `main`. Las sesiones de Claude no pueden crear ni borrar
+  versiones ni etiquetas.
+- **Página de descarga.** Si se fusionan varios PR seguidos, la publicación de Pages
+  puede fallar («No artifacts named github-pages»). No se relanza el trabajo fallido
+  (daría «Multiple artifacts»): se lanza de nuevo `pages.yml` con *workflow_dispatch*.
+- **Videos verticales.** Las calidades se miden por el lado corto, como `res` de yt-dlp;
+  filtrar por `height` baja la versión de 480p de un Short.
+- **Mensajes de error.** `errors.rs` traduce lo que dice yt-dlp; cuando hay dudas, hace
+  falta el error real (ver «Diagnóstico»).
+
+## Diagnóstico en Windows
+
+Este entorno no llega a los sitios de video. Si algo falla en el PC de Kyo, este comando de
+PowerShell prueba el componente para YouTube y los dos motores (el instalado y el
+actualizado) con un enlace, sin descargar nada; cambiar el enlace por el que falla:
+
+```powershell
+$app = @("$env:LOCALAPPDATA\Programs\SharkDown", "$env:ProgramFiles\SharkDown") | Where-Object { Test-Path "$_\SharkDown.exe" } | Select-Object -First 1; $h = "$app\herramientas"; "=== componente"; & "$h\deno.exe" --version; foreach ($y in @("$h\yt-dlp.exe", "$env:APPDATA\KyoSumiVT\SharkDown\herramientas\yt-dlp.exe")) { if (Test-Path $y) { "=== $y"; & $y --version; & $y --ignore-config --no-cookies --ffmpeg-location $h --js-runtimes "deno:$h\deno.exe" --simulate --no-playlist -- "https://www.youtube.com/watch?v=CEJm5_Rj8VY" 2>&1 | Select-Object -Last 8 } }
+```
+
+## Comprobado en Windows
+
+Por Kyo, con la app instalada para todos (`C:\Program Files\SharkDown`): leer y descargar
+de YouTube (desde la 0.1.3) y de TikTok, carpetas guardadas en otra unidad, instalar
+encima de una versión anterior, actualizar desde SharkTools y la actualización automática
+de la 0.1.3 a la 0.1.4.
+
 ## Pendiente de comprobar en Windows
 
-Este entorno de desarrollo no llega a los sitios de video, así que las descargas reales se
-prueban en Windows antes de publicar: video, solo audio, conversión a H.264, recorte,
-lista de reproducción, cancelar y una pausa larga. De la ventana: el diálogo para elegir
-carpeta, «Mostrar archivo», que una segunda copia traiga al frente la primera y la
-pregunta al cerrar con descargas en curso. Del instalador: instalar, actualizar encima de
-una versión anterior con SharkDown abierto, desinstalar, y que yt-dlp se actualice solo
-(en la carpeta de datos) cuando sale una versión nueva.
+Descargas: solo audio con su portada, conversión a H.264, recorte, lista de reproducción,
+cancelar y una pausa larga. Ventana: el diálogo para elegir carpeta, «Mostrar archivo»,
+que una segunda copia traiga al frente la primera, la pregunta al cerrar con descargas en
+curso (con su velo) y el parpadeo de la barra de tareas al terminar. Instalador: la
+carpeta SharkApps del menú Inicio sin el acceso antiguo, y desinstalar.
+
+## Ideas para más adelante
+
+Propuestas que Kyo aún no ha pedido: capítulos dentro del video, subtítulos opcionales
+(`.srt`), pegar varios enlaces a la vez, «Abrir en SharkCut» al terminar (requiere cambios
+en SharkCut), activar la firma con SignPath (docs/FIRMA.md) y, cuando la familia pase a
+seis idiomas, las tablas de traducción que se diseñen primero en SharkTools.
