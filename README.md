@@ -93,9 +93,11 @@ Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 cargo test
 ```
 
-- `src/` — el núcleo (`request`, `progress`, `job`, `downloads`, `errors`, `info`,
-  `settings`, `tools`) no dibuja nada y se prueba sin ventana, con un yt-dlp simulado
-  (`examples/mock_ytdlp.rs`) que no usa internet.
+- `src/` — el núcleo (`request`, `clip`, `progress`, `job`, `downloads`, `process`,
+  `errors`, `info`, `settings`, `tools`, `net`, `update`) no dibuja nada y se prueba sin
+  ventana, con un yt-dlp simulado (`examples/mock_ytdlp.rs`) y un servidor local que
+  responde como GitHub, sin usar internet. La ventana está en `app.rs`, `theme.rs` y
+  `widgets.rs`.
 - Cada texto se escribe donde se usa, en los dos idiomas: `tr("Descargar", "Download")`
   (`i18n.rs`).
 - `SHARKDOWN_HERRAMIENTAS=<carpeta>` hace que SharkDown use yt-dlp, Deno y ffmpeg de esa

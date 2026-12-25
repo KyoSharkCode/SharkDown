@@ -91,6 +91,16 @@ Si este archivo y una skill se contradicen, gana la skill y se corrige este arch
 - Respetar las fases del plan; no adelantar funciones de fases posteriores.
 - Los tests no usan internet.
 
+## Cómo trabajamos
+- Kyo idea, diseña y prueba en Windows; Claude programa. Cada cambio va en un PR y se
+  fusiona solo cuando Kyo lo dice. Kyo crea la etiqueta `vX.Y.Z` sobre `main`: las
+  sesiones de Claude no pueden crear ni borrar versiones ni etiquetas.
+- Antes de pedir una etiqueta: `rustup update stable`, Clippy en Linux y para Windows y
+  `cargo test` (el CI usa la Rust estable del día).
+- Historial de versiones, lo aprendido (la carpeta de trabajo de System32, Rust nuevo,
+  etiquetas que no compilan, Pages), el diagnóstico en Windows con PowerShell y lo que
+  falta por comprobar: docs/PLAN.md.
+
 ## Comandos
 - cargo test
 - Abrir la ventana sin internet: una carpeta con `examples/mock_ytdlp` copiado como
