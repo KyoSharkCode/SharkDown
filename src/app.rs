@@ -482,7 +482,7 @@ impl SharkDownApp {
                         };
                         ui.add(egui::Label::new(small(hint, color)).wrap());
                         if let SelfUpdate::Downloading(received, total) = state {
-                            let fraction = (total > 0).then(|| received as f32 / total as f32);
+                            let fraction = (total > 0).then_some(received as f32 / total as f32);
                             ui.add_space(4.0);
                             widgets::progress(ui, 260.0, fraction, theme::ACENTO);
                         }
